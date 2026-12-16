@@ -20,6 +20,9 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 html, body {
@@ -29,8 +32,18 @@ html, body {
   background: var(--sky-top);
   color: var(--text-main);
   font-family: var(--font-sans);
-  user-select: none;
-  -webkit-user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+button, canvas {
+  touch-action: manipulation;
+}
+
+#hud button,
+.keypad button,
+#game-canvas {
+  touch-action: none;
 }
 
 #app {

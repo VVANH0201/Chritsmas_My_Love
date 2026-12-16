@@ -1764,6 +1764,23 @@
   }
 
   window.addEventListener("resize", resizeCanvas);
+
+  // Prevent iOS Safari double-tap zoom, pinch zoom, and long-press copy/context menu
+  let lastTouchEnd = 0;
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 320 && !e.target.closest("button")) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    },
+    { passive: false }
+  );
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+
   resizeCanvas();
   buildWorld();
   initPasscodeGate();
