@@ -1788,6 +1788,44 @@
     requestAnimationFrame(loop);
   }
 
+  const tapSnowLayer = document.getElementById("tap-snow-layer");
+  const SNOW_GLYPHS = ["❄", "❅", "❆", "✦", "•"];
+
+  function spawnTapSnow(clientX, clientY) {
+    if (!tapSnowLayer) return;
+    const count = 11;
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement("span");
+      el.className = "tap-snowflake";
+      el.textContent = SNOW_GLYPHS[Math.floor(Math.random() * SNOW_GLYPHS.length)];
+
+      const size = 9 + Math.random() * 11;
+      const dx = (Math.random() - 0.5) * 110;
+      const dy = 70 + Math.random() * 120;
+      const rot = (Math.random() - 0.5) * 320;
+      const dur = 1.05 + Math.random() * 0.85;
+
+      el.style.fontSize = size.toFixed(1) + "px";
+      el.style.setProperty("--x0", Math.round(clientX - size / 2) + "px");
+      el.style.setProperty("--y0", Math.round(clientY - size / 2) + "px");
+      el.style.setProperty("--dx", Math.round(dx) + "px");
+      el.style.setProperty("--dy", Math.round(dy) + "px");
+      el.style.setProperty("--rot", Math.round(rot) + "deg");
+      el.style.setProperty("--dur", dur.toFixed(2) + "s");
+
+      if (Math.random() < 0.25) {
+        el.style.color = "#e0f2fe";
+      }
+
+      tapSnowLayer.appendChild(el);
+      setTimeout(() => el.remove(), dur * 1000 + 80);
+    }
+  }
+
+  document.addEventListener("pointerdown", (e) => {
+    spawnTapSnow(e.clientX, e.clientY);
+  });
+
   window.addEventListener("resize", resizeCanvas);
 
   // Prevent iOS Safari double-tap zoom, pinch zoom, and long-press copy/context menu
