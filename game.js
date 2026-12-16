@@ -30,7 +30,9 @@
   const letterOverlay = document.getElementById("letter-overlay");
   const letterBody = document.getElementById("letter-body");
   const letterSignoff = document.getElementById("letter-signoff");
-  const btnOpenGifts = document.getElementById("btn-open-gifts");
+  const letterActions = document.getElementById("letter-actions");
+  const btnYes = document.getElementById("btn-yes");
+  const btnKhum = document.getElementById("btn-khum");
 
   const finaleBanner = document.getElementById("finale-banner");
   const photoOverlay = document.getElementById("photo-overlay");
@@ -111,9 +113,10 @@
   let fallingGifts = [];
   let hoveredGift = null;
 
-  // Typewriter state
+  // Typewriter & runaway Khum state
   let typingActive = false;
   let typingTimeout = null;
+  let khumDodgeCount = 0;
 
   // ==================== INITIALIZATION ====================
   function resizeCanvas() {
@@ -283,6 +286,7 @@
     giftToast.classList.add("hidden");
     victoryOverlay.classList.add("hidden");
     letterOverlay.classList.add("hidden");
+    resetLetterButtons();
     photoOverlay.classList.add("hidden");
     finaleBanner.classList.add("hidden");
     hudFinaleMode.classList.add("hidden");
@@ -513,10 +517,96 @@
     openLetterModal();
   });
 
-  btnOpenGifts.addEventListener("click", () => {
+  function resetLetterButtons() {
+    khumDodgeCount = 0;
+    btnKhum.textContent = "Khum";
+    btnKhum.classList.remove("is-running");
+    btnKhum.style.left = "";
+    btnKhum.style.top = "";
+    if (btnKhum.parentElement !== letterActions) {
+      letterActions.appendChild(btnKhum);
+    }
+    btnYes.style.transform = "";
+    btnYes.style.boxShadow = "";
+    btnYes.classList.remove("glow-boost");
+  }
+
+  function dodgeKhumButton() {
+    if (gameState !== "letter") return;
+    khumDodgeCount++;
+    audio.playKeyTap();
+
+    // Update Khum button text according to attempt count
+    if (khumDodgeCount === 1) {
+      btnKhum.textContent = "Đồng ý đi chứ";
+    } else {
+      btnKhum.textContent = "Không được khum";
+    }
+
+    // Reparent to full-viewport overlay on first dodge so it can roam the whole screen smoothly
+    if (!btnKhum.classList.contains("is-running")) {
+      const rect = btnKhum.getBoundingClientRect();
+      letterOverlay.appendChild(btnKhum);
+      btnKhum.classList.add("is-running");
+      btnKhum.style.left = rect.left + "px";
+      btnKhum.style.top = rect.top + "px";
+      void btnKhum.offsetWidth;
+    }
+
+    // Pick a safe random position on screen away from current spot & Yes button
+    const btnRect = btnKhum.getBoundingClientRect();
+    const yesRect = btnYes.getBoundingClientRect();
+    const pad = 24;
+    const maxX = Math.max(pad, window.innerWidth - btnRect.width - pad);
+    const maxY = Math.max(pad, window.innerHeight - btnRect.height - pad);
+
+    let nextX = pad;
+    let nextY = pad;
+    for (let tries = 0; tries < 20; tries++) {
+      const cx = pad + Math.random() * (maxX - pad);
+      const cy = pad + Math.random() * (maxY - pad);
+      const distFromSelf = Math.hypot(cx - btnRect.left, cy - btnRect.top);
+      const overlapsYes =
+        cx < yesRect.right + 30 &&
+        cx + btnRect.width > yesRect.left - 30 &&
+        cy < yesRect.bottom + 30 &&
+        cy + btnRect.height > yesRect.top - 30;
+      if (distFromSelf > 110 && !overlapsYes) {
+        nextX = cx;
+        nextY = cy;
+        break;
+      }
+      nextX = cx;
+      nextY = cy;
+    }
+
+    btnKhum.style.left = Math.round(nextX) + "px";
+    btnKhum.style.top = Math.round(nextY) + "px";
+
+    // Grow and intensify glow on the Yes button
+    const scale = Math.min(1 + khumDodgeCount * 0.16, 1.85);
+    const glowSize = 18 + khumDodgeCount * 10;
+    const goldAlpha = Math.min(0.45 + khumDodgeCount * 0.12, 0.95);
+    btnYes.style.transform = `scale(${scale.toFixed(2)})`;
+    btnYes.style.boxShadow = `0 10px 28px rgba(185, 28, 28, 0.65), 0 0 ${glowSize}px rgba(253, 224, 71, ${goldAlpha.toFixed(2)}), 0 0 ${glowSize * 1.6}px rgba(251, 191, 36, 0.45)`;
+    btnYes.classList.add("glow-boost");
+  }
+
+  btnYes.addEventListener("click", () => {
     audio.playVictory();
+    resetLetterButtons();
     letterOverlay.classList.add("hidden");
     enterFinaleMode();
+  });
+
+  btnKhum.addEventListener("mouseenter", dodgeKhumButton);
+  btnKhum.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    dodgeKhumButton();
+  });
+  btnKhum.addEventListener("click", (e) => {
+    e.preventDefault();
+    dodgeKhumButton();
   });
 
   btnClosePhoto.addEventListener("click", closePhotoModal);
@@ -531,7 +621,7 @@
 
   // Clicking on the letter speeds up / finishes typing immediately
   letterOverlay.addEventListener("click", (e) => {
-    if (e.target === btnOpenGifts) return;
+    if (e.target === btnYes || e.target === btnKhum) return;
     if (typingActive) {
       finishLetterImmediately();
     }
@@ -601,10 +691,11 @@
 
   function openLetterModal() {
     gameState = "letter";
+    resetLetterButtons();
     letterOverlay.classList.remove("hidden");
     letterBody.innerHTML = "";
     letterSignoff.classList.add("hidden");
-    btnOpenGifts.classList.add("hidden");
+    letterActions.classList.add("hidden");
 
     const fullText = CONFIG.letterParagraphs.join("\n\n");
     let charIdx = 0;
@@ -636,7 +727,7 @@
     const fullText = CONFIG.letterParagraphs.join("\n\n");
     letterBody.innerHTML = escapeHtml(fullText).replace(/\n/g, "<br/>");
     letterSignoff.classList.remove("hidden");
-    btnOpenGifts.classList.remove("hidden");
+    letterActions.classList.remove("hidden");
   }
 
   function escapeHtml(str) {
