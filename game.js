@@ -6,6 +6,16 @@
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
+  const passcodeOverlay = document.getElementById("passcode-overlay");
+  const passcodeCard = document.getElementById("passcode-card");
+  const passcodeTitle = document.getElementById("passcode-title");
+  const passcodePhotoImg = document.getElementById("passcode-photo-img");
+  const pinDisplay = document.getElementById("pin-display");
+  const pinLockIcon = document.getElementById("pin-lock-icon");
+  const pinDotEls = Array.from(document.querySelectorAll(".pin-dot"));
+  const passcodeHint = document.getElementById("passcode-hint");
+  const keyBtns = Array.from(document.querySelectorAll(".key-btn"));
+
   const startOverlay = document.getElementById("start-overlay");
   const btnStart = document.getElementById("btn-start");
 
@@ -48,8 +58,10 @@
   let groundY = 560;
   const WORLD_WIDTH = 2500;
 
-  // Game state: 'start' | 'playing' | 'victory' | 'letter' | 'finale'
-  let gameState = "start";
+  // Game state: 'passcode' | 'start' | 'playing' | 'victory' | 'letter' | 'finale'
+  let gameState = "passcode";
+  let enteredPin = "";
+  let passcodeLocked = false;
   let time = 0;
   let toastTimer = null;
   let victoryTimer = null;
@@ -310,7 +322,117 @@
     }
   }
 
+  // ==================== PASSCODE GATE ====================
+  function initPasscodeGate() {
+    const cfg = CONFIG.passcode || {
+      code: "2412",
+      title: "Món quà dành cho em",
+      hint: "Gợi ý: Đêm Giáng sinh (2412)",
+      photo: CONFIG.memories[0].src,
+    };
+    passcodeTitle.textContent = cfg.title;
+    passcodeHint.textContent = cfg.hint;
+    passcodePhotoImg.src = cfg.photo;
+    renderPinDots();
+  }
+
+  function renderPinDots() {
+    pinDotEls.forEach((dot, idx) => {
+      dot.classList.toggle("filled", idx < enteredPin.length);
+    });
+  }
+
+  function handlePasscodeKey(key) {
+    if (gameState !== "passcode" || passcodeLocked) return;
+    const targetCode = String((CONFIG.passcode && CONFIG.passcode.code) || "2412");
+    const defaultHint = (CONFIG.passcode && CONFIG.passcode.hint) || "Gợi ý: Đêm Giáng sinh (2412)";
+
+    if (key === "clear") {
+      enteredPin = "";
+      audio.playKeyTap();
+      pinDisplay.classList.remove("error");
+      passcodeHint.classList.remove("error");
+      passcodeHint.textContent = defaultHint;
+      renderPinDots();
+      return;
+    }
+
+    if (key === "back") {
+      if (enteredPin.length > 0) {
+        enteredPin = enteredPin.slice(0, -1);
+        audio.playKeyTap();
+        pinDisplay.classList.remove("error");
+        passcodeHint.classList.remove("error");
+        passcodeHint.textContent = defaultHint;
+        renderPinDots();
+      }
+      return;
+    }
+
+    if (/^\d$/.test(key) && enteredPin.length < targetCode.length) {
+      enteredPin += key;
+      audio.playKeyTap();
+      renderPinDots();
+
+      if (enteredPin.length === targetCode.length) {
+        passcodeLocked = true;
+        if (enteredPin === targetCode) {
+          pinDisplay.classList.remove("error");
+          pinDisplay.classList.add("success");
+          pinLockIcon.textContent = "🔓";
+          passcodeHint.classList.remove("error");
+          passcodeHint.textContent = "Chính xác! Đang mở món quà... 🎄";
+          audio.playVictory();
+
+          setTimeout(() => {
+            passcodeOverlay.classList.add("hidden");
+            startOverlay.classList.remove("hidden");
+            gameState = "start";
+            passcodeLocked = false;
+          }, 680);
+        } else {
+          pinDisplay.classList.add("error");
+          passcodeHint.classList.add("error");
+          passcodeHint.textContent = "Sai mật mã rồi, thử lại nhé! ❄️";
+          audio.playError();
+          passcodeCard.classList.remove("shake");
+          void passcodeCard.offsetWidth;
+          passcodeCard.classList.add("shake");
+
+          setTimeout(() => {
+            enteredPin = "";
+            renderPinDots();
+            pinDisplay.classList.remove("error");
+            passcodeHint.classList.remove("error");
+            passcodeHint.textContent = defaultHint;
+            passcodeLocked = false;
+          }, 720);
+        }
+      }
+    }
+  }
+
+  keyBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      handlePasscodeKey(btn.dataset.key);
+    });
+  });
+
   window.addEventListener("keydown", (e) => {
+    if (gameState === "passcode") {
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handlePasscodeKey(e.key);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        handlePasscodeKey("back");
+      } else if (e.key === "Escape" || e.key === "Delete") {
+        e.preventDefault();
+        handlePasscodeKey("clear");
+      }
+      return;
+    }
+
     if (e.code === "ArrowLeft" || e.code === "KeyA") {
       keys.left = true;
       btnLeft.classList.add("active");
@@ -1538,5 +1660,6 @@
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
   buildWorld();
+  initPasscodeGate();
   requestAnimationFrame(loop);
 })();

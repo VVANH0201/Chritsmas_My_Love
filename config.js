@@ -61,6 +61,23 @@ function createFestiveCardSVG({ title, subtitle, bg1, bg2, accent, emoji, quote 
 }
 
 window.CHRISTMAS_CONFIG = {
+  // Màn hình nhập mật mã khi mới mở website
+  // Bạn có thể thay photo bằng đường dẫn ảnh thật (ví dụ: "images/em.jpg") và đổi mật mã 4 số tại đây
+  passcode: {
+    code: "2412",
+    title: "Món quà dành cho em",
+    hint: "Gợi ý: Đêm Giáng sinh (2412)",
+    photo: createFestiveCardSVG({
+      title: "Gửi Em Yêu",
+      subtitle: "Mùa Giáng Sinh an lành",
+      bg1: "#3b101d",
+      bg2: "#16382b",
+      accent: "#fbbf24",
+      emoji: "🎅",
+      quote: "“Mở khóa để nhận 6 món quà nhỏ nhé!”",
+    }),
+  },
+
   // 6 món quà trong màn chơi platformer
   gifts: [
     {

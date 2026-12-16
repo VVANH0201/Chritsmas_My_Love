@@ -31,8 +31,64 @@
         <p class="finale-sub">Chạm vào hộp quà rơi xuống để mở ảnh kỷ niệm 🎁</p>
       </div>
 
+      <!-- Passcode Gate Overlay (shown first on page load) -->
+      <div id="passcode-overlay" class="overlay">
+        <div id="passcode-card" class="passcode-card">
+          <!-- Snow Cap along top edge -->
+          <div class="passcode-snow-cap" aria-hidden="true">
+            <svg viewBox="0 0 560 28" preserveAspectRatio="none">
+              <path d="M0,0 L560,0 L560,12 Q520,24 475,14 Q425,4 375,16 Q320,27 265,14 Q210,4 160,16 Q105,26 55,14 Q22,7 0,15 Z" fill="#f8fafc"/>
+            </svg>
+            <div class="passcode-holly">🌿<span>🍒</span></div>
+          </div>
+
+          <h1 id="passcode-title" class="passcode-title">Món quà dành cho em</h1>
+
+          <div class="passcode-grid">
+            <!-- Left: Framed Photo Card -->
+            <div class="passcode-photo-col">
+              <div class="passcode-photo-frame">
+                <span class="photo-sparkle" aria-hidden="true">✦</span>
+                <img id="passcode-photo-img" src="" alt="Ảnh kỷ niệm" />
+                <div class="photo-bottom-badge" aria-hidden="true">❤</div>
+              </div>
+            </div>
+
+            <!-- Right: PIN Display + Keypad -->
+            <div class="passcode-pad-col">
+              <div id="pin-display" class="pin-display">
+                <span id="pin-lock-icon" class="pin-lock-icon" aria-hidden="true">🔒</span>
+                <div class="pin-dots" aria-label="Ô nhập mật mã">
+                  <span class="pin-dot"></span>
+                  <span class="pin-dot"></span>
+                  <span class="pin-dot"></span>
+                  <span class="pin-dot"></span>
+                </div>
+              </div>
+
+              <p id="passcode-hint" class="passcode-hint">Gợi ý: Đêm Giáng sinh (2412)</p>
+
+              <div class="keypad" role="group" aria-label="Bàn phím số">
+                <button class="key-btn" data-key="1">1</button>
+                <button class="key-btn" data-key="2">2</button>
+                <button class="key-btn" data-key="3">3</button>
+                <button class="key-btn" data-key="4">4</button>
+                <button class="key-btn" data-key="5">5</button>
+                <button class="key-btn" data-key="6">6</button>
+                <button class="key-btn" data-key="7">7</button>
+                <button class="key-btn" data-key="8">8</button>
+                <button class="key-btn" data-key="9">9</button>
+                <button class="key-btn key-action" data-key="clear" aria-label="Xóa hết">C</button>
+                <button class="key-btn" data-key="0">0</button>
+                <button class="key-btn key-action" data-key="back" aria-label="Xóa một số">⌫</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Start Screen Overlay -->
-      <div id="start-overlay" class="overlay">
+      <div id="start-overlay" class="overlay hidden">
         <div class="start-content">
           <div class="start-kicker">A LITTLE CHRISTMAS SURPRISE</div>
           <h1 class="start-title">Christmas Gift Adventure</h1>

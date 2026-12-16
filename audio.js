@@ -147,6 +147,19 @@
       this.playMusicBoxNote(659.25, 0.18, 0.2, "sine");
       setTimeout(() => this.playMusicBoxNote(880, 0.24, 0.2, "triangle"), 55);
     }
+
+    playKeyTap() {
+      this.init();
+      if (!this.ctx || this.isMuted) return;
+      this.playMusicBoxNote(587.33, 0.09, 0.14, "sine");
+    }
+
+    playError() {
+      this.init();
+      if (!this.ctx || this.isMuted) return;
+      this.playMusicBoxNote(220, 0.16, 0.18, "triangle");
+      setTimeout(() => this.playMusicBoxNote(185, 0.22, 0.18, "triangle"), 95);
+    }
   }
 
   window.christmasAudio = new ChristmasAudio();
