@@ -64,9 +64,9 @@ window.CHRISTMAS_CONFIG = {
   // Màn hình nhập mật mã khi mới mở website
   // Bạn có thể thay photo bằng đường dẫn ảnh thật (ví dụ: "images/em.jpg") và đổi mật mã 4 số tại đây
   passcode: {
-    code: "2412",
+    code: "1008",
     title: "Món quà dành cho em",
-    hint: "Gợi ý: Đêm Giáng sinh (2412)",
+    hint: "Gợi ý: Sinh nhật của người anh thương",
     photo: createFestiveCardSVG({
       title: "Gửi Em Yêu",
       subtitle: "Mùa Giáng Sinh an lành",

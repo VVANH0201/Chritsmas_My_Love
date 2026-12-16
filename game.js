@@ -325,9 +325,9 @@
   // ==================== PASSCODE GATE ====================
   function initPasscodeGate() {
     const cfg = CONFIG.passcode || {
-      code: "2412",
+      code: "1008",
       title: "Món quà dành cho em",
-      hint: "Gợi ý: Đêm Giáng sinh (2412)",
+      hint: "Gợi ý: Sinh nhật của người anh thương",
       photo: CONFIG.memories[0].src,
     };
     passcodeTitle.textContent = cfg.title;
@@ -344,8 +344,8 @@
 
   function handlePasscodeKey(key) {
     if (gameState !== "passcode" || passcodeLocked) return;
-    const targetCode = String((CONFIG.passcode && CONFIG.passcode.code) || "2412");
-    const defaultHint = (CONFIG.passcode && CONFIG.passcode.hint) || "Gợi ý: Đêm Giáng sinh (2412)";
+    const targetCode = String((CONFIG.passcode && CONFIG.passcode.code) || "1008");
+    const defaultHint = (CONFIG.passcode && CONFIG.passcode.hint) || "Gợi ý: Sinh nhật của người anh thương";
 
     if (key === "clear") {
       enteredPin = "";
