@@ -137,6 +137,7 @@
       platforms.forEach((p) => (p.y += dy));
       worldGifts.forEach((g) => (g.baseY += dy));
       fallingGifts.forEach((fg) => {
+        if (fg.isGiant) fg.x = W * 0.5;
         if (fg.landed) fg.y = groundY - fg.size;
       });
     }
@@ -1004,29 +1005,27 @@
       });
     }
 
-    // Drop memory gift boxes evenly across the screen on the first pass (and replenish if needed)
-    if (fallingGifts.length < CONFIG.memories.length) {
-      sleigh.dropCooldown -= dt;
+    // Drop 1 GIANT special gift box near the center of the screen
+    if (fallingGifts.length === 0) {
       const dropX = sleigh.x + 12;
-      const margin = Math.max(60, W * 0.08);
-      if (sleigh.dropCooldown <= 0 && dropX > margin && dropX < W - margin) {
-        const idx = fallingGifts.length;
-        const theme = CONFIG.gifts[idx % CONFIG.gifts.length];
+      const targetCenter = W * 0.5;
+      if (dropX >= targetCenter - 24) {
+        const giantSize = Math.min(136, Math.max(98, Math.round(W * 0.16)));
         fallingGifts.push({
-          x: dropX,
+          x: targetCenter,
           y: sleigh.y + 34,
-          vy: 55,
-          vx: (Math.random() - 0.5) * 20,
-          size: 38,
-          boxColor: theme.boxColor,
-          ribbonColor: theme.ribbonColor,
-          memoryIndex: idx,
+          vy: 45,
+          vx: 0,
+          size: giantSize,
+          boxColor: "#dc2626",
+          ribbonColor: "#fde047",
+          memoryIndex: 0,
           landed: false,
           opened: false,
-          bobPhase: idx * 0.9,
+          bobPhase: 0,
+          isGiant: true,
         });
-        const spacingSec = Math.max(0.55, (W - margin * 2) / (CONFIG.memories.length * sleigh.speed));
-        sleigh.dropCooldown = spacingSec;
+        spawnSparkleBurst(targetCenter, sleigh.y + 44, "#fde047", 18, true);
       }
     }
 
@@ -1035,18 +1034,18 @@
       sleigh.x = -380;
     }
 
-    // Update falling gifts
+    // Update falling gift
     for (const fg of fallingGifts) {
       if (!fg.landed) {
-        fg.vy += 240 * dt;
+        fg.vy += 210 * dt;
         fg.y += fg.vy * dt;
-        fg.x += fg.vx * dt;
-        fg.x = Math.max(40, Math.min(W - 40, fg.x));
+        fg.x = Math.max(fg.size, Math.min(W - fg.size, fg.x));
         if (fg.y >= groundY - fg.size) {
           fg.y = groundY - fg.size;
           fg.vy = 0;
           fg.landed = true;
-          spawnSnowPuff(fg.x, groundY, 5);
+          spawnSnowPuff(fg.x, groundY, 16);
+          spawnSparkleBurst(fg.x, groundY - fg.size / 2, "#fde047", 24, true);
         }
       }
     }
@@ -1116,18 +1115,42 @@
     // Ground road (drawn full-width with scrolling dashed markings)
     drawGround();
 
-    // Finale screen-space entities: Sleigh + Falling Memory Gifts
+    // Finale screen-space entities: Sleigh + Giant Special Gift Box
     if (gameState === "finale") {
       drawSleighAndReindeer(sleigh.x, sleigh.y);
       for (const fg of fallingGifts) {
         const isHovered = hoveredGift === fg;
-        const bob = fg.landed ? Math.sin(time * 3.4 + fg.bobPhase) * 3 : 0;
-        const scale = isHovered ? 1.15 : 1;
+        const bob = fg.landed ? Math.sin(time * 3 + fg.bobPhase) * 5 : 0;
+        const pulse = fg.landed ? 1 + Math.sin(time * 3.5) * 0.035 : 1;
+        const scale = (isHovered ? 1.09 : 1) * pulse;
         ctx.save();
         ctx.translate(fg.x, fg.y + fg.size / 2 + bob);
         ctx.scale(scale, scale);
-        drawGiftBox(0, -fg.size / 2, fg.size, fg.boxColor, fg.ribbonColor, !fg.opened || isHovered);
+        drawGiftBox(0, -fg.size / 2, fg.size, fg.boxColor, fg.ribbonColor, true);
         ctx.restore();
+
+        // Floating prompt badge above the giant gift once landed
+        if (fg.landed) {
+          ctx.save();
+          const labelY = fg.y - 24 + bob;
+          ctx.font = "600 14px 'Be Vietnam Pro', sans-serif";
+          const labelText = "✨ Chạm để mở quà! ✨";
+          const textW = ctx.measureText(labelText).width;
+          const pillW = textW + 24;
+          const pillH = 28;
+          ctx.fillStyle = "rgba(19, 40, 32, 0.88)";
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(fg.x - pillW / 2, labelY - pillH / 2, pillW, pillH, 14);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#fef08a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(labelText, fg.x, labelY);
+          ctx.restore();
+        }
       }
     }
 
@@ -1540,35 +1563,37 @@
   function drawGiftBox(cx, topY, size, boxColor, ribbonColor, sparkle) {
     const x = cx - size / 2;
     const y = topY;
+    const k = size / 32; // proportional scale so giant gifts look crisp & detailed
 
     if (sparkle) {
-      const glow = ctx.createRadialGradient(cx, y + size / 2, 4, cx, y + size / 2, size * 0.95);
-      glow.addColorStop(0, "rgba(253, 224, 71, 0.35)");
+      const glow = ctx.createRadialGradient(cx, y + size / 2, size * 0.12, cx, y + size / 2, size * 1.15);
+      glow.addColorStop(0, "rgba(253, 224, 71, 0.45)");
+      glow.addColorStop(0.55, "rgba(251, 191, 36, 0.16)");
       glow.addColorStop(1, "rgba(253, 224, 71, 0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(cx, y + size / 2, size * 0.95, 0, Math.PI * 2);
+      ctx.arc(cx, y + size / 2, size * 1.15, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Box body
     ctx.fillStyle = boxColor;
-    ctx.fillRect(x, y + 6, size, size - 6);
+    ctx.fillRect(x, y + 6 * k, size, size - 6 * k);
 
     // Lid
     ctx.fillStyle = boxColor;
-    ctx.fillRect(x - 2, y + 2, size + 4, 8);
-    ctx.fillStyle = "rgba(0,0,0,0.16)";
-    ctx.fillRect(x, y + 10, size, 2);
+    ctx.fillRect(x - 2.5 * k, y + 2 * k, size + 5 * k, 8 * k);
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.fillRect(x, y + 10 * k, size, 2.2 * k);
 
     // Ribbons
     ctx.fillStyle = ribbonColor;
-    ctx.fillRect(cx - 3, y + 2, 6, size - 2);
-    ctx.fillRect(x, y + size * 0.52, size, 5);
+    ctx.fillRect(cx - 3.5 * k, y + 2 * k, 7 * k, size - 2 * k);
+    ctx.fillRect(x, y + size * 0.52, size, 5.5 * k);
 
     // Bow loops
-    ctx.fillRect(cx - 8, y - 3, 6, 5);
-    ctx.fillRect(cx + 2, y - 3, 6, 5);
+    ctx.fillRect(cx - 9 * k, y - 3.5 * k, 7 * k, 5.5 * k);
+    ctx.fillRect(cx + 2 * k, y - 3.5 * k, 7 * k, 5.5 * k);
   }
 
   function drawSanta(p) {
