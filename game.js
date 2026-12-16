@@ -35,10 +35,15 @@
   const btnKhum = document.getElementById("btn-khum");
 
   const finaleBanner = document.getElementById("finale-banner");
-  const photoOverlay = document.getElementById("photo-overlay");
-  const photoImg = document.getElementById("photo-img");
-  const photoCaption = document.getElementById("photo-caption");
-  const btnClosePhoto = document.getElementById("btn-close-photo");
+  const finaleKicker = finaleBanner.querySelector(".finale-kicker");
+  const finaleTitle = finaleBanner.querySelector(".finale-title");
+  const finaleSub = finaleBanner.querySelector(".finale-sub");
+  const wishOverlay = document.getElementById("wish-overlay");
+  const wishForm = document.getElementById("wish-form");
+  const wishInput = document.getElementById("wish-input");
+  const wishError = document.getElementById("wish-error");
+  const btnCloseWish = document.getElementById("btn-close-wish");
+  const btnSendWish = document.getElementById("btn-send-wish");
 
   const hudGameMode = document.getElementById("hud-game-mode");
   const hudFinaleMode = document.getElementById("hud-finale-mode");
@@ -288,8 +293,13 @@
     victoryOverlay.classList.add("hidden");
     letterOverlay.classList.add("hidden");
     resetLetterButtons();
-    photoOverlay.classList.add("hidden");
+    wishOverlay.classList.add("hidden");
+    wishInput.value = "";
+    wishError.classList.add("hidden");
     finaleBanner.classList.add("hidden");
+    finaleKicker.textContent = "• MERRY CHRISTMAS •";
+    finaleTitle.textContent = "Ông già Noel đang gửi quà đến em!";
+    finaleSub.textContent = "Chạm vào hộp quà khổng lồ rơi xuống để mở bất ngờ 🎁";
     hudFinaleMode.classList.add("hidden");
     hudGameMode.classList.remove("hidden");
 
@@ -455,8 +465,8 @@
         btnJump.classList.add("active");
       }
     }
-    if (e.code === "Escape" && !photoOverlay.classList.contains("hidden")) {
-      closePhotoModal();
+    if (e.code === "Escape" && !wishOverlay.classList.contains("hidden")) {
+      closeWishModal();
     }
   });
 
@@ -630,10 +640,90 @@
     dodgeKhumButton();
   });
 
-  btnClosePhoto.addEventListener("click", closePhotoModal);
-  photoOverlay.addEventListener("click", (e) => {
-    if (e.target === photoOverlay) closePhotoModal();
+  btnCloseWish.addEventListener("click", closeWishModal);
+  wishOverlay.addEventListener("click", (e) => {
+    if (e.target === wishOverlay) closeWishModal();
   });
+
+  async function saveWishRecord(text) {
+    const record = {
+      id: "wish_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      text,
+      createdAt: new Date().toISOString(),
+      device: /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? "Mobile/Tablet" : "Desktop",
+    };
+
+    // 1. Always save locally so admin.html works immediately on the same device
+    try {
+      const existing = JSON.parse(localStorage.getItem("christmas_wishes_v1") || "[]");
+      existing.unshift(record);
+      localStorage.setItem("christmas_wishes_v1", JSON.stringify(existing));
+    } catch (_) {}
+
+    const backend = CONFIG.wishBackend || {};
+
+    // 2. Optional Firebase Realtime Database sync (for GitHub Pages cross-device admin)
+    if (backend.firebaseDbUrl) {
+      const base = backend.firebaseDbUrl.replace(/\/+$/, "");
+      try {
+        await fetch(`${base}/wishes.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(record),
+        });
+      } catch (_) {}
+    }
+
+    // 3. Optional Webhook (Discord / Formspree / Google Apps Script)
+    if (backend.webhookUrl) {
+      try {
+        await fetch(backend.webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: `🎄 **Điều ước Giáng Sinh mới:**\n${record.text}`,
+            ...record,
+          }),
+        });
+      } catch (_) {}
+    }
+  }
+
+  wishForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = wishInput.value.trim();
+    if (!text) {
+      wishError.classList.remove("hidden");
+      wishInput.focus();
+      return;
+    }
+    wishError.classList.add("hidden");
+    btnSendWish.disabled = true;
+    btnSendWish.textContent = "✨ Đang gửi tới ông già Noel...";
+
+    await saveWishRecord(text);
+
+    btnSendWish.disabled = false;
+    btnSendWish.textContent = "🎁 Gửi ước nguyện tới ông già Noel";
+    wishInput.value = "";
+    closeWishModal();
+    launchGiantGiftToSky();
+  });
+
+  function launchGiantGiftToSky() {
+    audio.playVictory();
+    const fg = fallingGifts[0];
+    if (fg) {
+      fg.flyingToSky = true;
+      fg.flyElapsed = 0;
+      fg.startX = fg.x;
+      fg.vy = -55;
+      spawnSparkleBurst(fg.x, fg.y + fg.size / 2, "#fde047", 30, true);
+    }
+    finaleKicker.textContent = "• ĐIỀU ƯỚC ĐÃ BAY LÊN TRỜI •";
+    finaleTitle.textContent = "Ông già Noel đã nhận được ước nguyện của em! ✨";
+    finaleSub.textContent = "Hộp quà đang mang điều ước bay lên bầu trời đầy sao... ❤️";
+  }
 
   btnReplay.addEventListener("click", () => {
     audio.playPop();
@@ -682,14 +772,14 @@
 
   canvas.addEventListener("pointerdown", (e) => {
     if (gameState !== "finale") return;
-    if (!photoOverlay.classList.contains("hidden")) return;
+    if (!wishOverlay.classList.contains("hidden")) return;
     const { x, y } = getCanvasPointer(e);
     const hit = findGiftAt(x, y);
-    if (hit) {
+    if (hit && !hit.flyingToSky && !hit.goneToSky) {
       hit.opened = true;
       audio.playPop();
-      spawnSparkleBurst(hit.x, hit.y + hit.size / 2, hit.boxColor, 18);
-      openPhotoModal(hit.memoryIndex);
+      spawnSparkleBurst(hit.x, hit.y + hit.size / 2, hit.boxColor, 18, true);
+      openWishModal();
     }
   });
 
@@ -774,15 +864,14 @@
     sleigh.dropCooldown = 0.7;
   }
 
-  function openPhotoModal(memoryIndex) {
-    const mem = CONFIG.memories[memoryIndex % CONFIG.memories.length];
-    photoImg.src = mem.src;
-    photoCaption.textContent = mem.caption || "";
-    photoOverlay.classList.remove("hidden");
+  function openWishModal() {
+    wishError.classList.add("hidden");
+    wishOverlay.classList.remove("hidden");
+    setTimeout(() => wishInput.focus(), 180);
   }
 
-  function closePhotoModal() {
-    photoOverlay.classList.add("hidden");
+  function closeWishModal() {
+    wishOverlay.classList.add("hidden");
   }
 
   // ==================== PARTICLES ====================
@@ -1039,9 +1128,43 @@
       sleigh.x = -380;
     }
 
-    // Update falling gift
+    // Update falling / ascending giant gift
     for (const fg of fallingGifts) {
-      if (!fg.landed) {
+      if (fg.goneToSky) continue;
+
+      if (fg.flyingToSky) {
+        fg.flyElapsed = (fg.flyElapsed || 0) + dt;
+        // Gently accelerate upward with a magical floating sway toward the starry sky
+        fg.vy -= 140 * dt;
+        fg.vy = Math.max(-290, fg.vy);
+        fg.y += fg.vy * dt;
+        fg.x = fg.startX + Math.sin(fg.flyElapsed * 3.4) * 32;
+        fg.skyScale = Math.max(0.22, 1 - fg.flyElapsed * 0.24);
+
+        // Shimmering stardust trail beneath the rising gift
+        if (Math.random() < 0.85) {
+          particles.push({
+            x: fg.x + (Math.random() - 0.5) * fg.size * 0.6 * fg.skyScale,
+            y: fg.y + fg.size * fg.skyScale,
+            vx: (Math.random() - 0.5) * 45,
+            vy: 30 + Math.random() * 55,
+            r: 2.2 + Math.random() * 3.2,
+            color: Math.random() > 0.35 ? "#fde047" : "#ffffff",
+            life: 0.7 + Math.random() * 0.5,
+            maxLife: 1.2,
+            screenSpace: true,
+          });
+        }
+
+        // Starlight firework bloom when gift reaches the sky
+        if (fg.y < -fg.size * 0.5) {
+          fg.goneToSky = true;
+          spawnSparkleBurst(fg.x, 70, "#fde047", 36, true);
+          spawnSparkleBurst(fg.x - 50, 95, "#fb7185", 20, true);
+          spawnSparkleBurst(fg.x + 50, 95, "#38bdf8", 20, true);
+          finaleSub.textContent = "Chúc em một mùa Giáng Sinh thật ấm áp và hạnh phúc ❤️";
+        }
+      } else if (!fg.landed) {
         fg.vy += 210 * dt;
         fg.y += fg.vy * dt;
         fg.x = Math.max(fg.size, Math.min(W - fg.size, fg.x));
@@ -1124,22 +1247,27 @@
     if (gameState === "finale") {
       drawSleighAndReindeer(sleigh.x, sleigh.y);
       for (const fg of fallingGifts) {
-        const isHovered = hoveredGift === fg;
-        const bob = fg.landed ? Math.sin(time * 3 + fg.bobPhase) * 5 : 0;
-        const pulse = fg.landed ? 1 + Math.sin(time * 3.5) * 0.035 : 1;
-        const scale = (isHovered ? 1.09 : 1) * pulse;
+        if (fg.goneToSky) continue;
+        const isHovered = hoveredGift === fg && !fg.flyingToSky;
+        const bob = fg.landed && !fg.flyingToSky ? Math.sin(time * 3 + fg.bobPhase) * 5 : 0;
+        const pulse = fg.landed && !fg.flyingToSky ? 1 + Math.sin(time * 3.5) * 0.035 : 1;
+        const flyScale = fg.flyingToSky ? (fg.skyScale || 1) : 1;
+        const scale = (isHovered ? 1.09 : 1) * pulse * flyScale;
         ctx.save();
         ctx.translate(fg.x, fg.y + fg.size / 2 + bob);
+        if (fg.flyingToSky) {
+          ctx.rotate(Math.sin((fg.flyElapsed || 0) * 4) * 0.16);
+        }
         ctx.scale(scale, scale);
         drawGiftBox(0, -fg.size / 2, fg.size, fg.boxColor, fg.ribbonColor, true);
         ctx.restore();
 
-        // Floating prompt badge above the giant gift once landed
-        if (fg.landed) {
+        // Floating prompt badge above the giant gift once landed (before flying to sky)
+        if (fg.landed && !fg.flyingToSky) {
           ctx.save();
           const labelY = fg.y - 24 + bob;
           ctx.font = "600 14px 'Be Vietnam Pro', sans-serif";
-          const labelText = "✨ Chạm để mở quà! ✨";
+          const labelText = "✨ Chạm để gửi ước nguyện! ✨";
           const textW = ctx.measureText(labelText).width;
           const pillW = textW + 24;
           const pillH = 28;
@@ -1868,7 +1996,7 @@
     "touchend",
     (e) => {
       const now = Date.now();
-      if (now - lastTouchEnd <= 320 && !e.target.closest("button")) {
+      if (now - lastTouchEnd <= 320 && !e.target.closest("button, textarea, input")) {
         e.preventDefault();
       }
       lastTouchEnd = now;

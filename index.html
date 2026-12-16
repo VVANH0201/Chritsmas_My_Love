@@ -161,7 +161,7 @@
             </div>
             <div id="letter-actions" class="letter-actions hidden">
               <button id="btn-yes" class="btn-primary btn-small btn-yes">
-                Yes
+                Dạ!
               </button>
               <button id="btn-khum" class="btn-khum btn-small" type="button">
                 Khum
@@ -171,14 +171,28 @@
         </div>
       </div>
 
-      <!-- Photo Memory Lightbox Modal -->
-      <div id="photo-overlay" class="overlay hidden">
-        <div class="photo-card">
-          <button id="btn-close-photo" class="photo-close" aria-label="Đóng ảnh">✕</button>
-          <div class="photo-frame">
-            <img id="photo-img" src="" alt="Kỷ niệm Giáng Sinh" />
-          </div>
-          <div id="photo-caption" class="photo-caption"></div>
+      <!-- Christmas Wish Modal (opened from the giant gift box) -->
+      <div id="wish-overlay" class="overlay hidden">
+        <div class="wish-card">
+          <button id="btn-close-wish" class="photo-close" aria-label="Đóng">✕</button>
+          <div class="wish-badge">✨ ĐIỀU ƯỚC GIÁNG SINH ✨</div>
+          <div class="wish-icon" aria-hidden="true">🎅</div>
+          <h2 class="wish-title">Hãy nhập ước nguyện của em</h2>
+          <p class="wish-subtitle">Ông già Noel sẽ biến ước nguyện của em thành hiện thực ✨</p>
+          <form id="wish-form" class="wish-form">
+            <textarea
+              id="wish-input"
+              class="wish-textarea"
+              rows="4"
+              maxlength="600"
+              placeholder="Viết điều ước của em vào đây nhé..."
+              required
+            ></textarea>
+            <div id="wish-error" class="wish-error hidden">Em hãy viết ước nguyện trước khi gửi nhé 🎄</div>
+            <button id="btn-send-wish" type="submit" class="btn-primary wish-submit-btn">
+              🎁 Gửi ước nguyện tới ông già Noel
+            </button>
+          </form>
         </div>
       </div>
     </div>

@@ -78,6 +78,16 @@ window.CHRISTMAS_CONFIG = {
     }),
   },
 
+  // Cấu hình nhận lời ước nguyện cho trang admin.html
+  // - Mặc định lưu ngay trên trình duyệt (localStorage) để thử nghiệm lập tức.
+  // - Để nhận lời ước từ máy khác (khi đăng lên GitHub Pages), chỉ cần dán URL Firebase Realtime Database
+  //   (miễn phí, ví dụ: "https://your-project-default-rtdb.firebaseio.com") vào firebaseDbUrl bên dưới!
+  wishBackend: {
+    firebaseDbUrl: "", // Ví dụ: "https://christmas-wishes-default-rtdb.firebaseio.com"
+    webhookUrl: "",    // Tùy chọn: Formspree / Discord / Google Apps Script webhook
+    adminPin: "1008",  // Mật mã mở trang admin.html
+  },
+
   // 6 món quà trong màn chơi platformer
   gifts: [
     {
