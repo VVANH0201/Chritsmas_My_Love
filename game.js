@@ -1603,12 +1603,41 @@
     ctx.translate(cx, cy);
     if (p.facing < 0) ctx.scale(-1, 1);
 
-    const stride = p.onGround ? Math.sin(p.walkCycle) * 5 : 4;
+    const stride = p.onGround ? Math.sin(p.walkCycle) * 5 : 0;
 
-    // Boots
-    ctx.fillStyle = "#1e293b";
-    ctx.fillRect(-10 + stride, 44, 9, 10);
-    ctx.fillRect(2 - stride, 44, 9, 10);
+    // Legs (red trousers) & Boots (distinct contrast against dark night sky!)
+    if (p.onGround) {
+      // Back leg
+      ctx.fillStyle = "#b91c1c";
+      ctx.fillRect(-10 + stride, 43, 8, 5);
+      ctx.fillStyle = "#3f2419";
+      ctx.fillRect(-11 + stride, 48, 10, 6);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(-11 + stride, 53, 10, 1.5);
+
+      // Front leg
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(2 - stride, 43, 8, 5);
+      ctx.fillStyle = "#4c2c1f";
+      ctx.fillRect(2 - stride, 48, 10, 6);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(2 - stride, 53, 10, 1.5);
+    } else {
+      // Cute mid-air jumping pose: back leg trailing, front knee lifted
+      ctx.fillStyle = "#b91c1c";
+      ctx.fillRect(-12, 43, 8, 5);
+      ctx.fillStyle = "#3f2419";
+      ctx.fillRect(-14, 47, 10, 6);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(-14, 52, 10, 1.5);
+
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(4, 42, 8, 5);
+      ctx.fillStyle = "#4c2c1f";
+      ctx.fillRect(5, 46, 10, 6);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(5, 51, 10, 1.5);
+    }
 
     // Red coat body
     ctx.fillStyle = "#dc2626";
