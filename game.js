@@ -520,7 +520,7 @@
   function resetLetterButtons() {
     khumDodgeCount = 0;
     btnKhum.textContent = "Khum";
-    btnKhum.classList.remove("is-running");
+    btnKhum.classList.remove("is-running", "khum-anim-spin", "khum-anim-flip", "khum-anim-jelly");
     btnKhum.style.left = "";
     btnKhum.style.top = "";
     if (btnKhum.parentElement !== letterActions) {
@@ -582,6 +582,21 @@
 
     btnKhum.style.left = Math.round(nextX) + "px";
     btnKhum.style.top = Math.round(nextY) + "px";
+
+    // Trigger bouncy spin / flip / jelly animation on each dodge
+    const animClasses = ["khum-anim-spin", "khum-anim-flip", "khum-anim-jelly"];
+    btnKhum.classList.remove(...animClasses);
+    void btnKhum.offsetWidth;
+    btnKhum.classList.add(animClasses[(khumDodgeCount - 1) % animClasses.length]);
+
+    // Sparkle puff at takeoff spot
+    spawnSparkleBurst(
+      btnRect.left + btnRect.width / 2,
+      btnRect.top + btnRect.height / 2,
+      "#22c55e",
+      10,
+      true
+    );
 
     // Grow and intensify glow on the Yes button
     const scale = Math.min(1 + khumDodgeCount * 0.16, 1.85);
