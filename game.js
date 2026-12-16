@@ -556,18 +556,21 @@
       void btnKhum.offsetWidth;
     }
 
-    // Pick a safe random position on screen away from current spot & Yes button
+    // Pick a safe random position inside the stage area (above the bottom HUD) away from current spot & Yes button
+    const stageRect = document.getElementById("stage-wrap").getBoundingClientRect();
     const btnRect = btnKhum.getBoundingClientRect();
     const yesRect = btnYes.getBoundingClientRect();
-    const pad = 24;
-    const maxX = Math.max(pad, window.innerWidth - btnRect.width - pad);
-    const maxY = Math.max(pad, window.innerHeight - btnRect.height - pad);
+    const pad = 20;
+    const minX = stageRect.left + pad;
+    const minY = stageRect.top + pad;
+    const maxX = Math.max(minX, stageRect.right - btnRect.width - pad);
+    const maxY = Math.max(minY, stageRect.bottom - btnRect.height - pad);
 
-    let nextX = pad;
-    let nextY = pad;
-    for (let tries = 0; tries < 20; tries++) {
-      const cx = pad + Math.random() * (maxX - pad);
-      const cy = pad + Math.random() * (maxY - pad);
+    let nextX = minX;
+    let nextY = minY;
+    for (let tries = 0; tries < 24; tries++) {
+      const cx = minX + Math.random() * (maxX - minX);
+      const cy = minY + Math.random() * (maxY - minY);
       const distFromSelf = Math.hypot(cx - btnRect.left, cy - btnRect.top);
       const overlapsYes =
         cx < yesRect.right + 30 &&
