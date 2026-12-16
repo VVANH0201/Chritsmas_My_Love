@@ -12,7 +12,7 @@
   const passcodePhotoImg = document.getElementById("passcode-photo-img");
   const pinDisplay = document.getElementById("pin-display");
   const pinLockIcon = document.getElementById("pin-lock-icon");
-  const pinDotEls = Array.from(document.querySelectorAll(".pin-dot"));
+  const pinDotEls = Array.from(document.querySelectorAll(".pin-digit"));
   const passcodeHint = document.getElementById("passcode-hint");
   const keyBtns = Array.from(document.querySelectorAll(".key-btn"));
 
@@ -342,8 +342,10 @@
   }
 
   function renderPinDots() {
-    pinDotEls.forEach((dot, idx) => {
-      dot.classList.toggle("filled", idx < enteredPin.length);
+    pinDotEls.forEach((el, idx) => {
+      const hasChar = idx < enteredPin.length;
+      el.textContent = hasChar ? enteredPin[idx] : "•";
+      el.classList.toggle("filled", hasChar);
     });
   }
 
