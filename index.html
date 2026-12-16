@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Christmas Gift Adventure 🎄</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Main Game Canvas -->
+    <div id="stage-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Top Toast for Collected Gift -->
+      <div id="gift-toast" class="hidden" aria-live="polite">
+        <div class="toast-title">
+          <span id="toast-icon">❤️</span>
+          <span id="toast-heading">Món quà của hạnh phúc</span>
+        </div>
+        <p id="toast-body">Chúc em một mùa Giáng Sinh vui vẻ, mỗi ngày đều có lý do để mỉm cười.</p>
+      </div>
+
+      <!-- Finale Header Banner -->
+      <div id="finale-banner" class="hidden">
+        <div class="finale-kicker">• MERRY CHRISTMAS •</div>
+        <h2 class="finale-title">Ông già Noel đang gửi quà đến em!</h2>
+        <p class="finale-sub">Chạm vào hộp quà rơi xuống để mở ảnh kỷ niệm 🎁</p>
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <div id="start-overlay" class="overlay">
+        <div class="start-content">
+          <div class="start-kicker">A LITTLE CHRISTMAS SURPRISE</div>
+          <h1 class="start-title">Christmas Gift Adventure</h1>
+          <p class="start-subtitle">6 món quà nhỏ dành riêng cho em.</p>
+          <button id="btn-start" class="btn-primary">
+            <span class="play-icon">▶</span> Bắt đầu hành trình
+          </button>
+        </div>
+      </div>
+
+      <!-- Victory / Envelope Modal -->
+      <div id="victory-overlay" class="overlay hidden">
+        <div class="victory-card">
+          <div class="victory-badge">✦ HOÀN THÀNH HÀNH TRÌNH · 6 / 6 MÓN QUÀ ✦</div>
+          <h2 class="victory-title">Chúc mừng em đã về đích!</h2>
+          <p class="victory-sub">Em đã thu thập đủ 6 món quà Giáng Sinh.</p>
+          <button id="btn-open-envelope" class="envelope-btn" aria-label="Mở phong thư">
+            <div class="envelope-body">
+              <div class="envelope-flap"></div>
+              <div class="envelope-heart">❤</div>
+            </div>
+          </button>
+          <p class="victory-hint">Chạm vào phong thư để mở thiệp chúc mừng nhé!</p>
+        </div>
+      </div>
+
+      <!-- Christmas Letter Modal -->
+      <div id="letter-overlay" class="overlay hidden">
+        <div class="letter-frame">
+          <div class="letter-inner">
+            <div class="letter-bg-decor" aria-hidden="true"></div>
+            <div class="letter-header">
+              <div class="letter-date">🎄 25 DECEMBER · MERRY CHRISTMAS 🎄</div>
+              <h2 class="letter-title">Merry Christmas!</h2>
+            </div>
+            <div id="letter-body" class="letter-body"></div>
+            <div id="letter-signoff" class="letter-signoff hidden">
+              <div class="signoff-accent">Merry Christmas! ❤️</div>
+              <div class="signoff-name">Thương em.</div>
+            </div>
+            <div class="letter-actions">
+              <button id="btn-open-gifts" class="btn-primary btn-small hidden">
+                🎁 Mở quà
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo Memory Lightbox Modal -->
+      <div id="photo-overlay" class="overlay hidden">
+        <div class="photo-card">
+          <button id="btn-close-photo" class="photo-close" aria-label="Đóng ảnh">✕</button>
+          <div class="photo-frame">
+            <img id="photo-img" src="" alt="Kỷ niệm Giáng Sinh" />
+          </div>
+          <div id="photo-caption" class="photo-caption"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom HUD Bar -->
+    <footer id="hud">
+      <div id="hud-game-mode">
+        <!-- 6 Gift Progress Slots -->
+        <div id="gift-slots" class="gift-slots">
+          <div class="gift-slot" data-index="0">1</div>
+          <div class="gift-slot" data-index="1">2</div>
+          <div class="gift-slot" data-index="2">3</div>
+          <div class="gift-slot" data-index="3">4</div>
+          <div class="gift-slot" data-index="4">5</div>
+          <div class="gift-slot" data-index="5">6</div>
+        </div>
+
+        <!-- Controls Row -->
+        <div class="hud-controls">
+          <div class="control-group-left">
+            <button id="btn-left" class="hud-btn dir-btn" aria-label="Di chuyển trái">◀</button>
+            <button id="btn-right" class="hud-btn dir-btn" aria-label="Di chuyển phải">▶</button>
+          </div>
+
+          <div class="hud-status">
+            <div class="hud-keys">← → Di chuyển · Space / ↑ Nhảy</div>
+            <div id="hud-progress-text" class="hud-progress-text">
+              Thu thập đủ 6 món quà để mở thiệp thư bí mật
+            </div>
+          </div>
+
+          <div class="control-group-right">
+            <button id="btn-music" class="hud-btn icon-btn" aria-label="Bật hoặc tắt nhạc" title="Bật / Tắt nhạc">
+              <span id="music-icon">⏸</span>
+            </button>
+            <button id="btn-jump" class="hud-btn jump-btn" aria-label="Nhảy">↑ NHẢY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simplified HUD in Finale Mode -->
+      <div id="hud-finale-mode" class="hidden">
+        <div class="finale-hud-inner">
+          <button id="btn-finale-music" class="hud-btn icon-btn" aria-label="Bật hoặc tắt nhạc" title="Bật / Tắt nhạc">
+            <span id="finale-music-icon">⏸</span>
+          </button>
+          <span class="finale-hud-hint">Chạm vào hộp quà để mở</span>
+          <button id="btn-replay" class="hud-btn replay-btn" title="Chơi lại từ đầu">↺ Chơi lại</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
