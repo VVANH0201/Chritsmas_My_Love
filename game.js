@@ -82,6 +82,8 @@
   let bgTrees = [];
   let cabins = [];
   let xmasTrees = [];
+  let snowmen = [];
+  let candyCanes = [];
   let platforms = [];
   let worldGifts = [];
   let particles = [];
@@ -194,6 +196,25 @@
       { x: 1465, h: 162, w: 98 },
       { x: 1900, h: 150, w: 90 },
       { x: 2300, h: 166, w: 100 },
+    ];
+
+    // Cute Snowmen standing around the village
+    snowmen = [
+      { x: 245, scale: 1.0, scarf: "#dc2626" },
+      { x: 945, scale: 0.92, scarf: "#16a34a" },
+      { x: 1555, scale: 1.04, scarf: "#dc2626" },
+      { x: 2235, scale: 0.95, scarf: "#eab308" },
+    ];
+
+    // Classic Red & White Candy Canes along the snowy path
+    candyCanes = [
+      { x: 195, h: 34, dir: 1 },
+      { x: 500, h: 32, dir: -1 },
+      { x: 622, h: 36, dir: 1 },
+      { x: 1125, h: 34, dir: -1 },
+      { x: 1390, h: 36, dir: 1 },
+      { x: 1825, h: 34, dir: -1 },
+      { x: 1975, h: 36, dir: 1 },
     ];
 
     // Floating snowy platforms + cabin rooftop colliders
@@ -841,6 +862,10 @@
     // Decorated Christmas Trees
     for (const t of xmasTrees) drawXmasTree(t);
 
+    // Classic Christmas Snowmen & Candy Canes
+    for (const sm of snowmen) drawSnowman(sm);
+    for (const cc of candyCanes) drawCandyCane(cc);
+
     // Floating snowy platforms (only in game / victory / letter)
     if (gameState !== "finale") {
       for (const p of platforms) drawPlatform(p);
@@ -997,11 +1022,24 @@
     const baseY = groundY;
     const wallTop = baseY - c.h;
 
-    // Chimney
+    // Chimney + gentle rising smoke puffs
+    const chimX = x + c.w - 34;
+    const chimY = wallTop - c.roofH + 4;
     ctx.fillStyle = "#5b352a";
-    ctx.fillRect(x + c.w - 34, wallTop - c.roofH + 4, 18, 42);
+    ctx.fillRect(chimX, chimY, 18, 42);
     ctx.fillStyle = "#e2e8f0";
-    ctx.fillRect(x + c.w - 36, wallTop - c.roofH + 2, 22, 6);
+    ctx.fillRect(chimX - 2, chimY - 2, 22, 6);
+
+    for (let s = 0; s < 3; s++) {
+      const progress = ((time * 0.45 + s * 0.33 + c.x * 0.01) % 1);
+      const sx = chimX + 9 + Math.sin(progress * 5 + s) * 8 + progress * 14;
+      const sy = chimY - 6 - progress * 42;
+      const sr = 4 + progress * 8;
+      ctx.fillStyle = `rgba(226, 232, 240, ${(0.35 * (1 - progress)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Main wall
     ctx.fillStyle = "#6e4736";
@@ -1034,7 +1072,7 @@
     ctx.closePath();
     ctx.fill();
 
-    // Door
+    // Door + Christmas Wreath
     const doorW = 28;
     const doorH = 44;
     ctx.fillStyle = "#472c21";
@@ -1042,9 +1080,133 @@
     ctx.fillStyle = "#fbbf24";
     ctx.fillRect(x + 43, baseY - doorH / 2, 4, 4);
 
+    // Mini green wreath with red bow on the door
+    const wreathX = x + 22 + doorW / 2;
+    const wreathY = baseY - doorH + 14;
+    ctx.strokeStyle = "#15803d";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(wreathX, wreathY, 6.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(wreathX - 3, wreathY - 9, 6, 3);
+
+    // Twinkling Christmas Fairy Lights along the cabin eaves
+    const bulbColors = ["#ef4444", "#fde047", "#22c55e", "#38bdf8"];
+    for (let i = 0; i < 8; i++) {
+      const bx = x - 6 + (i * (c.w + 12)) / 7;
+      const by = wallTop + 9 + Math.sin((i / 7) * Math.PI) * 3;
+      const twinkle = 0.55 + 0.45 * Math.sin(time * 4 + i * 0.9 + c.x);
+      ctx.globalAlpha = twinkle;
+      ctx.fillStyle = bulbColors[i % bulbColors.length];
+      ctx.beginPath();
+      ctx.arc(bx, by, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     // Warm glowing windows
     drawWindow(x + 68, wallTop + 28, 28, 28);
     drawWindow(x + 106, wallTop + 28, 26, 28);
+  }
+
+  function drawSnowman(sm) {
+    ctx.save();
+    ctx.translate(sm.x, groundY);
+    ctx.scale(sm.scale, sm.scale);
+
+    // Bottom snowball
+    ctx.fillStyle = "#f1f5f9";
+    ctx.beginPath();
+    ctx.arc(0, -15, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Middle snowball
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(0, -35, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stick arms
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-11, -36);
+    ctx.lineTo(-22, -42);
+    ctx.moveTo(11, -36);
+    ctx.lineTo(22, -41);
+    ctx.stroke();
+
+    // Coal buttons
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(0, -37, 1.8, 0, Math.PI * 2);
+    ctx.arc(0, -31, 1.8, 0, Math.PI * 2);
+    ctx.arc(0, -19, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Scarf
+    ctx.fillStyle = sm.scarf;
+    ctx.fillRect(-10, -47, 20, 4.5);
+    ctx.fillRect(4, -44, 4.5, 11);
+
+    // Head
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(0, -54, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(-4, -57, 2, 2);
+    ctx.fillRect(2, -57, 2, 2);
+
+    // Carrot nose
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.moveTo(0, -54);
+    ctx.lineTo(9, -52.5);
+    ctx.lineTo(0, -51);
+    ctx.closePath();
+    ctx.fill();
+
+    // Classic Black Top Hat with red ribbon
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(-11, -63, 22, 3);
+    ctx.fillRect(-7, -75, 14, 12);
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(-7, -66, 14, 3);
+
+    ctx.restore();
+  }
+
+  function drawCandyCane(cc) {
+    ctx.save();
+    ctx.translate(cc.x, groundY);
+    ctx.scale(cc.dir, 1);
+
+    // White cane base
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -cc.h + 7);
+    ctx.arc(6, -cc.h + 7, 6, Math.PI, 0, false);
+    ctx.stroke();
+
+    // Red candy stripes
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(0, -cc.h + 7);
+    ctx.arc(6, -cc.h + 7, 6, Math.PI, 0, false);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
   }
 
   function drawWindow(wx, wy, ww, wh) {

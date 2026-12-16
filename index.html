@@ -46,16 +46,45 @@
       <!-- Victory / Envelope Modal -->
       <div id="victory-overlay" class="overlay hidden">
         <div class="victory-card">
-          <div class="victory-badge">✦ HOÀN THÀNH HÀNH TRÌNH · 6 / 6 MÓN QUÀ ✦</div>
+          <!-- Twinkling Christmas Lights Garland -->
+          <div class="garland-lights" aria-hidden="true">
+            <svg class="garland-wire" viewBox="0 0 440 34" preserveAspectRatio="none">
+              <path d="M0,4 Q110,32 220,10 T440,4" fill="none" stroke="#166534" stroke-width="4" stroke-linecap="round"/>
+              <path d="M0,4 Q110,32 220,10 T440,4" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.7"/>
+            </svg>
+            <span class="bulb b-red" style="left: 10%; top: 14px;"></span>
+            <span class="bulb b-gold" style="left: 24%; top: 20px;"></span>
+            <span class="bulb b-green" style="left: 38%; top: 17px;"></span>
+            <span class="bulb b-blue" style="left: 52%; top: 11px;"></span>
+            <span class="bulb b-red" style="left: 66%; top: 17px;"></span>
+            <span class="bulb b-gold" style="left: 80%; top: 20px;"></span>
+            <span class="bulb b-green" style="left: 91%; top: 13px;"></span>
+          </div>
+
+          <!-- Corner Holly Decorations -->
+          <div class="holly holly-left" aria-hidden="true">🌿<span>🍒</span></div>
+          <div class="holly holly-right" aria-hidden="true">🌿<span>🍒</span></div>
+
+          <div class="victory-snow-deco" aria-hidden="true">❄ &nbsp; ✦ &nbsp; ❄</div>
+          <div class="victory-badge">🎄 HOÀN THÀNH HÀNH TRÌNH · 6 / 6 MÓN QUÀ 🎄</div>
           <h2 class="victory-title">Chúc mừng em đã về đích!</h2>
           <p class="victory-sub">Em đã thu thập đủ 6 món quà Giáng Sinh.</p>
+
           <button id="btn-open-envelope" class="envelope-btn" aria-label="Mở phong thư">
             <div class="envelope-body">
+              <div class="envelope-ribbon-v"></div>
+              <div class="envelope-ribbon-h"></div>
               <div class="envelope-flap"></div>
-              <div class="envelope-heart">❤</div>
+              <div class="envelope-seal">
+                <span class="seal-icon">❤</span>
+              </div>
             </div>
           </button>
-          <p class="victory-hint">Chạm vào phong thư để mở thiệp chúc mừng nhé!</p>
+
+          <p class="victory-hint">🔔 Chạm vào phong thư để mở thiệp chúc mừng nhé!</p>
+          <div class="victory-footer-icons" aria-hidden="true">
+            <span>🍬</span><span>⛄</span><span>🎄</span><span>🎁</span><span>⭐</span>
+          </div>
         </div>
       </div>
 
