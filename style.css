@@ -1000,35 +1000,7 @@ button, canvas {
   100% { transform: scale(1, 1) rotate(0deg); }
 }
 
-/* ==================== SUBTLE ADMIN TRIGGER & IN-PAGE MODAL ==================== */
-.admin-trigger-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 45;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(251, 191, 36, 0.25);
-  background: rgba(15, 23, 42, 0.45);
-  color: rgba(254, 243, 199, 0.72);
-  font-size: 16px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.32;
-  transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-
-.admin-trigger-btn:hover,
-.admin-trigger-btn:focus-visible {
-  opacity: 1;
-  background: rgba(27, 67, 50, 0.88);
-  border-color: rgba(251, 191, 36, 0.75);
-  transform: rotate(35deg);
-}
-
+/* ==================== IN-PAGE ADMIN MODAL ==================== */
 #admin-overlay {
   z-index: 70;
 }

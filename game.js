@@ -830,7 +830,7 @@
     }
   }
 
-  btnOpenAdmin.addEventListener("click", openAdminModal);
+  if (btnOpenAdmin) btnOpenAdmin.addEventListener("click", openAdminModal);
   btnCloseAdmin.addEventListener("click", closeAdminModal);
   adminOverlay.addEventListener("click", (e) => {
     if (e.target === adminOverlay) closeAdminModal();
@@ -868,6 +868,9 @@
   if (window.location.hash === "#admin") {
     openAdminModal();
   }
+  window.addEventListener("hashchange", () => {
+    if (window.location.hash === "#admin") openAdminModal();
+  });
 
   btnCloseWish.addEventListener("click", closeWishModal);
   wishOverlay.addEventListener("click", (e) => {
