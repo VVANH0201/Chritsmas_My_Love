@@ -2409,6 +2409,70 @@
     ctx.restore();
   }
 
+  function drawTulipBouquet(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.22);
+
+    // Kraft / cream bouquet paper wrap (cone)
+    ctx.fillStyle = "#fef3c7";
+    ctx.beginPath();
+    ctx.moveTo(-2, 8);
+    ctx.lineTo(-10, -8);
+    ctx.lineTo(10, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Green tulip stems & leaves peeking out
+    ctx.strokeStyle = "#22c55e";
+    ctx.lineWidth = 1.6;
+    const blooms = [
+      { bx: -7, by: -17, col: "#f472b6" },
+      { bx: -2.5, by: -21, col: "#ffffff" },
+      { bx: 2.5, by: -20, col: "#fb7185" },
+      { bx: 7, by: -16, col: "#fda4af" },
+      { bx: 0, by: -15, col: "#fde047" },
+    ];
+    for (const b of blooms) {
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(b.bx, b.by + 3);
+      ctx.stroke();
+    }
+
+    // Two leafy accents
+    ctx.fillStyle = "#16a34a";
+    ctx.beginPath();
+    ctx.ellipse(-8, -11, 4, 1.8, -0.7, 0, Math.PI * 2);
+    ctx.ellipse(8, -11, 4, 1.8, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tulip cup blossoms
+    for (const b of blooms) {
+      ctx.fillStyle = b.col;
+      ctx.beginPath();
+      ctx.arc(b.bx, b.by + 1, 3.2, 0, Math.PI, false);
+      ctx.lineTo(b.bx - 3.2, b.by - 2.5);
+      ctx.lineTo(b.bx - 1.2, b.by - 0.5);
+      ctx.lineTo(b.bx, b.by - 3);
+      ctx.lineTo(b.bx + 1.2, b.by - 0.5);
+      ctx.lineTo(b.bx + 3.2, b.by - 2.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Little pink ribbon bow tying the bouquet
+    ctx.fillStyle = "#fb7185";
+    ctx.fillRect(-4, -1, 8, 2.5);
+    ctx.fillRect(-5, 0.5, 3, 2.5);
+    ctx.fillRect(2, 0.5, 3, 2.5);
+
+    ctx.restore();
+  }
+
   function drawCoupleWithHeart(cx, baseY, alpha) {
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -2447,9 +2511,15 @@
     ctx.fillStyle = "#dc2626";
     ctx.fillRect(-12, -46 + sway * 0.4, 24, 5);
     ctx.fillRect(-10, -42 + sway * 0.4, 5, 11);
-    // Arm reaching toward girl
+    // Arm reaching toward girl (holding her hand)
     ctx.fillStyle = "#15803d";
     ctx.fillRect(11, -38, 11, 6);
+    // Outer arm holding a bouquet of tulips
+    ctx.fillStyle = "#15803d";
+    ctx.fillRect(-19, -38 + sway * 0.4, 8, 6);
+    ctx.fillStyle = "#fed7aa";
+    ctx.fillRect(-21, -37 + sway * 0.4, 4, 4);
+    drawTulipBouquet(-21, -36 + sway * 0.4);
     // Head
     ctx.fillStyle = "#fed7aa";
     ctx.fillRect(-10, -64 + sway * 0.5, 20, 19);
