@@ -34,6 +34,23 @@
   const btnYes = document.getElementById("btn-yes");
   const btnKhum = document.getElementById("btn-khum");
 
+  const btnOpenAdmin = document.getElementById("btn-open-admin");
+  const adminOverlay = document.getElementById("admin-overlay");
+  const btnCloseAdmin = document.getElementById("btn-close-admin");
+  const inlineAdminLogin = document.getElementById("inline-admin-login");
+  const inlineAdminLoginForm = document.getElementById("inline-admin-login-form");
+  const inlineAdminPin = document.getElementById("inline-admin-pin");
+  const inlineAdminErr = document.getElementById("inline-admin-err");
+  const inlineAdminDash = document.getElementById("inline-admin-dash");
+  const inlineSyncStatus = document.getElementById("inline-sync-status");
+  const inlineStatCount = document.getElementById("inline-stat-count");
+  const inlineStatLatest = document.getElementById("inline-stat-latest");
+  const inlineWishList = document.getElementById("inline-wish-list");
+  const inlineBtnRefresh = document.getElementById("inline-btn-refresh");
+  const inlineBtnExport = document.getElementById("inline-btn-export");
+  let inlineAdminTimer = null;
+  let inlineWishesCache = [];
+
   const finaleBanner = document.getElementById("finale-banner");
   const finaleKicker = finaleBanner.querySelector(".finale-kicker");
   const finaleTitle = finaleBanner.querySelector(".finale-title");
@@ -436,6 +453,11 @@
   });
 
   window.addEventListener("keydown", (e) => {
+    if (!adminOverlay.classList.contains("hidden")) {
+      if (e.code === "Escape") closeAdminModal();
+      return;
+    }
+
     if (gameState === "passcode") {
       if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
@@ -639,6 +661,187 @@
     e.preventDefault();
     dodgeKhumButton();
   });
+
+  // ==================== IN-PAGE ADMIN PANEL ====================
+  function formatWishTime(iso) {
+    try {
+      return new Date(iso).toLocaleString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      });
+    } catch (_) {
+      return iso || "";
+    }
+  }
+
+  async function loadInlineWishes() {
+    const backend = CONFIG.wishBackend || {};
+    const fbUrl = (backend.firebaseDbUrl || "").replace(/\/+$/, "");
+    const localWishes = JSON.parse(localStorage.getItem("christmas_wishes_v1") || "[]");
+    const map = new Map();
+    localWishes.forEach((w) => map.set(w.id || w.createdAt + w.text, { ...w, source: "local" }));
+
+    if (fbUrl) {
+      try {
+        const res = await fetch(`${fbUrl}/wishes.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            Object.entries(data).forEach(([fbKey, item]) => {
+              if (!item || !item.text) return;
+              const id = item.id || fbKey;
+              map.set(id, { ...item, id, fbKey, source: "cloud" });
+            });
+          }
+          inlineSyncStatus.textContent = "☁️ Đã kết nối Cloud Sync (tự làm mới mỗi 5s)";
+        } else {
+          inlineSyncStatus.textContent = "⚠️ Không đọc được Cloud DB · Đang hiện dữ liệu cục bộ";
+        }
+      } catch (_) {
+        inlineSyncStatus.textContent = "⚠️ Mất kết nối Cloud · Đang hiện dữ liệu cục bộ";
+      }
+    } else {
+      inlineSyncStatus.textContent = "💾 Đang lưu trên trình duyệt · Tự làm mới mỗi 5s";
+    }
+
+    inlineWishesCache = Array.from(map.values()).sort(
+      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    );
+    renderInlineWishes();
+  }
+
+  function renderInlineWishes() {
+    inlineStatCount.textContent = String(inlineWishesCache.length);
+    inlineStatLatest.textContent = inlineWishesCache.length
+      ? formatWishTime(inlineWishesCache[0].createdAt)
+      : "Chưa có";
+
+    if (!inlineWishesCache.length) {
+      inlineWishList.innerHTML =
+        '<div class="admin-wish-empty">🎄 Chưa có lời ước nguyện nào được gửi tới ông già Noel.</div>';
+      return;
+    }
+
+    inlineWishList.innerHTML = inlineWishesCache
+      .map(
+        (w, idx) => `
+      <div class="admin-wish-item">
+        <div class="admin-wish-meta">
+          <span>✨ Điều ước #${inlineWishesCache.length - idx} · ${escapeHtml(w.device || "Web")}</span>
+          <span>🕒 ${escapeHtml(formatWishTime(w.createdAt))}</span>
+        </div>
+        <div class="admin-wish-text">${escapeHtml(w.text)}</div>
+        <div class="admin-wish-btns">
+          <button type="button" class="hud-btn admin-mini-btn" data-icopy="${idx}">📋 Sao chép</button>
+          <button type="button" class="hud-btn jump-btn admin-mini-btn" data-idel="${idx}">🗑 Xóa</button>
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
+    inlineWishList.querySelectorAll("[data-icopy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const w = inlineWishesCache[Number(btn.dataset.icopy)];
+        if (w && navigator.clipboard) {
+          navigator.clipboard.writeText(w.text);
+          btn.textContent = "✅ Đã chép";
+          setTimeout(() => (btn.textContent = "📋 Sao chép"), 1400);
+        }
+      });
+    });
+
+    inlineWishList.querySelectorAll("[data-idel]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const w = inlineWishesCache[Number(btn.dataset.idel)];
+        if (!w) return;
+        const local = JSON.parse(localStorage.getItem("christmas_wishes_v1") || "[]");
+        localStorage.setItem(
+          "christmas_wishes_v1",
+          JSON.stringify(local.filter((item) => item.id !== w.id))
+        );
+        const fbUrl = ((CONFIG.wishBackend && CONFIG.wishBackend.firebaseDbUrl) || "").replace(/\/+$/, "");
+        if (fbUrl && w.fbKey) {
+          try {
+            await fetch(`${fbUrl}/wishes/${w.fbKey}.json`, { method: "DELETE" });
+          } catch (_) {}
+        }
+        loadInlineWishes();
+      });
+    });
+  }
+
+  function unlockInlineAdmin() {
+    inlineAdminLogin.classList.add("hidden");
+    inlineAdminDash.classList.remove("hidden");
+    loadInlineWishes();
+    if (inlineAdminTimer) clearInterval(inlineAdminTimer);
+    inlineAdminTimer = setInterval(loadInlineWishes, 5000);
+  }
+
+  function openAdminModal() {
+    adminOverlay.classList.remove("hidden");
+    inlineAdminErr.classList.add("hidden");
+    if (sessionStorage.getItem("christmas_admin_ok") === "1") {
+      unlockInlineAdmin();
+    } else {
+      inlineAdminDash.classList.add("hidden");
+      inlineAdminLogin.classList.remove("hidden");
+      inlineAdminPin.value = "";
+      setTimeout(() => inlineAdminPin.focus(), 120);
+    }
+  }
+
+  function closeAdminModal() {
+    adminOverlay.classList.add("hidden");
+    if (inlineAdminTimer) {
+      clearInterval(inlineAdminTimer);
+      inlineAdminTimer = null;
+    }
+  }
+
+  btnOpenAdmin.addEventListener("click", openAdminModal);
+  btnCloseAdmin.addEventListener("click", closeAdminModal);
+  adminOverlay.addEventListener("click", (e) => {
+    if (e.target === adminOverlay) closeAdminModal();
+  });
+
+  inlineAdminLoginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const expected = String((CONFIG.wishBackend && CONFIG.wishBackend.adminPin) || "1008");
+    if (inlineAdminPin.value.trim() === expected) {
+      sessionStorage.setItem("christmas_admin_ok", "1");
+      inlineAdminErr.classList.add("hidden");
+      unlockInlineAdmin();
+    } else {
+      inlineAdminErr.classList.remove("hidden");
+      inlineAdminPin.value = "";
+      inlineAdminPin.focus();
+    }
+  });
+
+  inlineBtnRefresh.addEventListener("click", loadInlineWishes);
+  inlineBtnExport.addEventListener("click", () => {
+    if (!inlineWishesCache.length) return;
+    const content = inlineWishesCache
+      .map((w, i) => `#${i + 1} [${formatWishTime(w.createdAt)}]\n${w.text}\n`)
+      .join("\n-----------------------------\n\n");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "dieu-uoc-giang-sinh.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  if (window.location.hash === "#admin") {
+    openAdminModal();
+  }
 
   btnCloseWish.addEventListener("click", closeWishModal);
   wishOverlay.addEventListener("click", (e) => {

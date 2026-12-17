@@ -15,6 +15,11 @@
     <div id="stage-wrap">
       <canvas id="game-canvas"></canvas>
 
+      <!-- Subtle Admin Trigger Button (top-right corner) -->
+      <button id="btn-open-admin" class="admin-trigger-btn" title="Quản trị điều ước (Admin)" aria-label="Mở trang quản trị">
+        ⚙
+      </button>
+
       <!-- Top Toast for Collected Gift -->
       <div id="gift-toast" class="hidden" aria-live="polite">
         <div class="toast-title">
@@ -167,6 +172,63 @@
                 Khum
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-Page Admin Wishes Modal -->
+      <div id="admin-overlay" class="overlay hidden">
+        <div class="admin-modal-card">
+          <button id="btn-close-admin" class="photo-close" aria-label="Đóng quản trị">✕</button>
+
+          <!-- Step 1: Admin PIN Login -->
+          <div id="inline-admin-login" class="admin-login-box">
+            <div class="wish-icon" aria-hidden="true">🎅</div>
+            <h2 class="wish-title">Hộp Thư Ước Nguyện (Admin)</h2>
+            <p class="wish-subtitle">Nhập mật mã quản trị để xem các điều ước đã nhận</p>
+            <form id="inline-admin-login-form" class="wish-form">
+              <input
+                id="inline-admin-pin"
+                class="admin-pin-input"
+                type="password"
+                inputmode="numeric"
+                maxlength="8"
+                placeholder="••••"
+                required
+              />
+              <div id="inline-admin-err" class="wish-error hidden">Sai mật mã quản trị rồi!</div>
+              <button type="submit" class="btn-primary wish-submit-btn">🔓 Mở hộp thư ước nguyện</button>
+            </form>
+          </div>
+
+          <!-- Step 2: Admin Dashboard -->
+          <div id="inline-admin-dash" class="admin-dash-box hidden">
+            <div class="admin-dash-head">
+              <div>
+                <h2 class="admin-dash-title">🎄 Điều Ước Giáng Sinh Đã Nhận</h2>
+                <div id="inline-sync-status" class="admin-sync-status">Đang tải dữ liệu...</div>
+              </div>
+              <div class="admin-dash-actions">
+                <button id="inline-btn-refresh" type="button" class="hud-btn admin-mini-btn">🔄 Tải lại</button>
+                <button id="inline-btn-export" type="button" class="hud-btn admin-mini-btn">📥 Xuất .txt</button>
+              </div>
+            </div>
+
+            <div class="admin-stats-bar">
+              <span>Tổng điều ước: <strong id="inline-stat-count">0</strong></span>
+              <span>Gần nhất: <strong id="inline-stat-latest">Chưa có</strong></span>
+            </div>
+
+            <div id="inline-wish-list" class="admin-wish-scroll"></div>
+
+            <details class="admin-sync-guide">
+              <summary>☁️ Đồng bộ điều ước từ điện thoại khác (GitHub Pages)</summary>
+              <p>
+                Tạo một <strong>Firebase Realtime Database</strong> miễn phí (Test mode), dán URL dạng
+                <code>https://ten-du-an-default-rtdb.firebaseio.com</code> vào
+                <code>wishBackend.firebaseDbUrl</code> trong tệp <code>config.js</code> để nhận điều ước theo thời gian thực giữa các thiết bị.
+              </p>
+            </details>
           </div>
         </div>
       </div>
