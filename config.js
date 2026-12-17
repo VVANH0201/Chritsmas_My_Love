@@ -88,6 +88,17 @@ window.CHRISTMAS_CONFIG = {
     adminPin: "1008",  // Mật mã mở trang admin.html
   },
 
+  // Các dòng chữ rơi ngẫu nhiên sau khi hộp quà mang điều ước bay lên trời
+  fallingTexts: [
+    "Yêu em",
+    "hẹ hẹ hẹ",
+    "trabidao",
+    "Mai Anh",
+    "Thương em",
+    "Nhớ em",
+    "Thích em",
+  ],
+
   // 6 món quà trong màn chơi platformer
   gifts: [
     {

@@ -134,6 +134,9 @@
   };
   let fallingGifts = [];
   let hoveredGift = null;
+  let wishRainActive = false;
+  let wishRainTimer = 0;
+  let fallingWords = [];
 
   // Typewriter & runaway Khum state
   let typingActive = false;
@@ -330,6 +333,9 @@
     particles = [];
     fallingGifts = [];
     hoveredGift = null;
+    wishRainActive = false;
+    wishRainTimer = 0;
+    fallingWords = [];
     canvas.style.cursor = "default";
 
     buildWorld();
@@ -988,6 +994,35 @@
     launchGiantGiftToSky();
   });
 
+  function spawnFallingWord(startY = -26) {
+    const list =
+      (CONFIG.fallingTexts && CONFIG.fallingTexts.length && CONFIG.fallingTexts) || [
+        "Yêu em",
+        "hẹ hẹ hẹ",
+        "trabidao",
+        "Mai Anh",
+        "Thương em",
+        "Nhớ em",
+        "Thích em",
+      ];
+    const palette = ["#fde047", "#fda4af", "#fffbeb", "#fef08a", "#fb7185", "#bae6fd"];
+    const text = list[Math.floor(Math.random() * list.length)];
+    const margin = Math.min(72, W * 0.14);
+    fallingWords.push({
+      text,
+      baseX: margin + Math.random() * Math.max(40, W - margin * 2),
+      y: startY,
+      vy: 48 + Math.random() * 44,
+      swayAmp: 12 + Math.random() * 18,
+      swaySpeed: 1.2 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      size: 16 + Math.random() * 9,
+      tilt: (Math.random() - 0.5) * 0.24,
+      color: palette[Math.floor(Math.random() * palette.length)],
+      alpha: 0,
+    });
+  }
+
   function launchGiantGiftToSky() {
     audio.playVictory();
     const fg = fallingGifts[0];
@@ -997,6 +1032,13 @@
       fg.startX = fg.x;
       fg.vy = -55;
       spawnSparkleBurst(fg.x, fg.y + fg.size / 2, "#fde047", 30, true);
+    }
+    wishRainActive = true;
+    wishRainTimer = 0;
+    fallingWords = [];
+    // Seed a first lovely wave of falling words
+    for (let i = 0; i < 6; i++) {
+      spawnFallingWord(-20 - i * 48);
     }
     finaleKicker.textContent = "• ĐIỀU ƯỚC ĐÃ BAY LÊN TRỜI •";
     finaleTitle.textContent = "Ông già Noel đã nhận được ước nguyện của em! ✨";
@@ -1406,6 +1448,26 @@
       sleigh.x = -380;
     }
 
+    // Update falling wish words rain
+    if (wishRainActive) {
+      wishRainTimer -= dt;
+      if (wishRainTimer <= 0 && fallingWords.length < 26) {
+        spawnFallingWord(-24);
+        wishRainTimer = 0.36 + Math.random() * 0.28;
+      }
+      for (let i = fallingWords.length - 1; i >= 0; i--) {
+        const fw = fallingWords[i];
+        fw.y += fw.vy * dt;
+        fw.alpha = Math.min(1, fw.alpha + dt * 2.2);
+        if (fw.y > groundY + 12) {
+          fw.alpha -= dt * 3.5;
+        }
+        if (fw.y > H + 30 || fw.alpha <= 0) {
+          fallingWords.splice(i, 1);
+        }
+      }
+    }
+
     // Update falling / ascending giant gift
     for (const fg of fallingGifts) {
       if (fg.goneToSky) continue;
@@ -1521,9 +1583,31 @@
     // Ground road (drawn full-width with scrolling dashed markings)
     drawGround();
 
-    // Finale screen-space entities: Sleigh + Giant Special Gift Box
+    // Finale screen-space entities: Sleigh + Giant Special Gift Box + Falling Words Rain
     if (gameState === "finale") {
       drawSleighAndReindeer(sleigh.x, sleigh.y);
+      if (fallingWords.length) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (const fw of fallingWords) {
+          const fx = fw.baseX + Math.sin(time * fw.swaySpeed + fw.phase) * fw.swayAmp;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, fw.alpha));
+          ctx.translate(fx, fw.y);
+          ctx.rotate(fw.tilt);
+          ctx.font = `700 ${Math.round(fw.size)}px 'Be Vietnam Pro', sans-serif`;
+          ctx.shadowColor = "rgba(251, 191, 36, 0.55)";
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.65)";
+          ctx.strokeText(fw.text, 0, 0);
+          ctx.fillStyle = fw.color;
+          ctx.fillText(fw.text, 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
       for (const fg of fallingGifts) {
         if (fg.goneToSky) continue;
         const isHovered = hoveredGift === fg && !fg.flyingToSky;
