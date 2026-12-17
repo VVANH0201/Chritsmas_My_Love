@@ -566,10 +566,21 @@
     btnYes.classList.remove("glow-boost");
   }
 
-  function dodgeKhumButton() {
+  let lastKhumDodgeAt = 0;
+
+  function dodgeKhumButton(e) {
     if (gameState !== "letter") return;
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const now = performance.now();
+    if (now - lastKhumDodgeAt < 260) return;
+    lastKhumDodgeAt = now;
+
     khumDodgeCount++;
     audio.playKeyTap();
+    btnKhum.blur();
 
     // Update Khum button text according to attempt count
     if (khumDodgeCount === 1) {
@@ -652,15 +663,39 @@
     enterFinaleMode();
   });
 
-  btnKhum.addEventListener("mouseenter", dodgeKhumButton);
-  btnKhum.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    dodgeKhumButton();
+  btnKhum.addEventListener("mouseenter", (e) => {
+    // Only trigger mouseenter on non-touch hover (prevents synthetic mobile mouseenter after touchstart)
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+    dodgeKhumButton(e);
   });
+  btnKhum.addEventListener("touchstart", dodgeKhumButton, { passive: false });
+  btnKhum.addEventListener("pointerdown", dodgeKhumButton);
   btnKhum.addEventListener("click", (e) => {
     e.preventDefault();
-    dodgeKhumButton();
+    e.stopPropagation();
+    dodgeKhumButton(e);
   });
+
+  // Proximity dodge on mobile touchmove / touchstart near the Khum button
+  letterOverlay.addEventListener(
+    "touchmove",
+    (e) => {
+      if (gameState !== "letter" || letterActions.classList.contains("hidden")) return;
+      const touch = e.touches && e.touches[0];
+      if (!touch) return;
+      const r = btnKhum.getBoundingClientRect();
+      const pad = 26;
+      if (
+        touch.clientX >= r.left - pad &&
+        touch.clientX <= r.right + pad &&
+        touch.clientY >= r.top - pad &&
+        touch.clientY <= r.bottom + pad
+      ) {
+        dodgeKhumButton(e);
+      }
+    },
+    { passive: false }
+  );
 
   // ==================== IN-PAGE ADMIN PANEL ====================
   function formatWishTime(iso) {

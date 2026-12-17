@@ -945,6 +945,8 @@ button, canvas {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  outline: none;
+  touch-action: none;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
   transition:
     left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
