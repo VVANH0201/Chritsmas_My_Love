@@ -222,11 +222,12 @@
             <div id="inline-wish-list" class="admin-wish-scroll"></div>
 
             <details class="admin-sync-guide">
-              <summary>☁️ Đồng bộ điều ước từ điện thoại khác (GitHub Pages)</summary>
+              <summary>☁️ Bật nhận điều ước từ thiết bị khác trên Vercel</summary>
               <p>
-                Tạo một <strong>Firebase Realtime Database</strong> miễn phí (Test mode), dán URL dạng
-                <code>https://ten-du-an-default-rtdb.firebaseio.com</code> vào
-                <code>wishBackend.firebaseDbUrl</code> trong tệp <code>config.js</code> để nhận điều ước theo thời gian thực giữa các thiết bị.
+                Trong <strong>Vercel Dashboard</strong> → dự án <code>chritsmasmylove</code> → tab
+                <strong>Storage</strong> → <strong>Create Database</strong> → chọn
+                <strong>Upstash Redis (Free)</strong> → kết nối vào dự án rồi <strong>Redeploy</strong>.
+                Sau đó mọi điều ước từ điện thoại khác sẽ tự đồng bộ về đây mỗi 5 giây!
               </p>
             </details>
           </div>

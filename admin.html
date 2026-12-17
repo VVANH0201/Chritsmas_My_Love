@@ -273,11 +273,10 @@
     <section id="wish-list" class="wish-list"></section>
 
     <details class="sync-guide">
-      <summary>☁️ Hướng dẫn đồng bộ điều ước từ điện thoại của em sang máy của anh (GitHub Pages)</summary>
+      <summary>☁️ Bật đồng bộ điều ước từ thiết bị khác trên Vercel</summary>
       <ol>
-        <li>Hiện tại, các điều ước được lưu ngay trong trình duyệt (<code>localStorage</code>) — dùng thử trên cùng máy rất tiện.</li>
-        <li>Để nhận điều ước theo thời gian thực khi em nhập từ điện thoại khác trên GitHub Pages, bạn tạo một <strong>Firebase Realtime Database</strong> miễn phí (chế độ Test mode), sao chép đường dẫn dạng <code>https://ten-du-an-default-rtdb.firebaseio.com</code>.</li>
-        <li>Dán đường dẫn đó vào <code>wishBackend.firebaseDbUrl</code> trong tệp <code>config.js</code> rồi đẩy lên GitHub. Trang <code>admin.html</code> sẽ tự động tải và cập nhật điều ước mới mỗi 5 giây!</li>
+        <li>Vào <strong>Vercel Dashboard</strong> → dự án <code>chritsmasmylove</code> → tab <strong>Storage</strong> → <strong>Create Database</strong> → chọn <strong>Upstash Redis (Free)</strong>.</li>
+        <li>Nhấn kết nối (Connect) database đó vào dự án rồi bấm <strong>Redeploy</strong> 1 lần là xong — không cần sửa code!</li>
       </ol>
     </details>
   </main>
@@ -331,7 +330,27 @@
         const map = new Map();
         localWishes.forEach((w) => map.set(w.id || w.createdAt + w.text, { ...w, source: "local" }));
 
-        if (FIREBASE_URL) {
+        let cloudConnected = false;
+
+        if (window.location.protocol.startsWith("http")) {
+          try {
+            const res = await fetch("/api/wishes");
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.configured && Array.isArray(data.wishes)) {
+                data.wishes.forEach((item) => {
+                  if (!item || !item.text) return;
+                  const id = item.id || item.createdAt + item.text;
+                  map.set(id, { ...item, id, source: "vercel" });
+                });
+                cloudConnected = true;
+                syncStatus.textContent = "☁️ Đã kết nối Vercel Cloud (tự cập nhật mỗi 5 giây)";
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!cloudConnected && FIREBASE_URL) {
           try {
             const res = await fetch(`${FIREBASE_URL}/wishes.json`);
             if (res.ok) {
@@ -343,15 +362,14 @@
                   map.set(id, { ...item, id, fbKey, source: "cloud" });
                 });
               }
-              syncStatus.textContent = "☁️ Đã kết nối Cloud Sync (tự cập nhật mỗi 5 giây)";
-            } else {
-              syncStatus.textContent = "⚠️ Không đọc được Cloud DB · Đang hiện dữ liệu cục bộ";
+              cloudConnected = true;
+              syncStatus.textContent = "☁️ Đã kết nối Firebase Cloud (tự cập nhật mỗi 5 giây)";
             }
-          } catch (_) {
-            syncStatus.textContent = "⚠️ Mất kết nối Cloud · Đang hiện dữ liệu cục bộ";
-          }
-        } else {
-          syncStatus.textContent = "💾 Chế độ cục bộ (localStorage) · Tự cập nhật mỗi 5 giây";
+          } catch (_) {}
+        }
+
+        if (!cloudConnected) {
+          syncStatus.textContent = "💾 Chế độ cục bộ · Kết nối Vercel Storage để nhận từ máy khác";
         }
 
         currentWishes = Array.from(map.values()).sort(
@@ -415,6 +433,12 @@
               "christmas_wishes_v1",
               JSON.stringify(local.filter((item) => item.id !== w.id))
             );
+            // Remove from Vercel API if applicable
+            if (window.location.protocol.startsWith("http") && w.id) {
+              try {
+                await fetch(`/api/wishes?id=${encodeURIComponent(w.id)}`, { method: "DELETE" });
+              } catch (_) {}
+            }
             // Remove from Firebase if applicable
             if (FIREBASE_URL && w.fbKey) {
               try {

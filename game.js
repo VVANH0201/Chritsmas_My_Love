@@ -685,7 +685,29 @@
     const map = new Map();
     localWishes.forEach((w) => map.set(w.id || w.createdAt + w.text, { ...w, source: "local" }));
 
-    if (fbUrl) {
+    let cloudConnected = false;
+
+    // 1. Try Vercel Serverless API (/api/wishes) first
+    if (window.location.protocol.startsWith("http")) {
+      try {
+        const res = await fetch("/api/wishes");
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.configured && Array.isArray(data.wishes)) {
+            data.wishes.forEach((item) => {
+              if (!item || !item.text) return;
+              const id = item.id || item.createdAt + item.text;
+              map.set(id, { ...item, id, source: "vercel" });
+            });
+            cloudConnected = true;
+            inlineSyncStatus.textContent = "☁️ Đã kết nối Vercel Cloud (tự làm mới mỗi 5s)";
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 2. Fallback: Optional Firebase Realtime Database
+    if (!cloudConnected && fbUrl) {
       try {
         const res = await fetch(`${fbUrl}/wishes.json`);
         if (res.ok) {
@@ -697,15 +719,14 @@
               map.set(id, { ...item, id, fbKey, source: "cloud" });
             });
           }
-          inlineSyncStatus.textContent = "☁️ Đã kết nối Cloud Sync (tự làm mới mỗi 5s)";
-        } else {
-          inlineSyncStatus.textContent = "⚠️ Không đọc được Cloud DB · Đang hiện dữ liệu cục bộ";
+          cloudConnected = true;
+          inlineSyncStatus.textContent = "☁️ Đã kết nối Firebase Cloud (tự làm mới mỗi 5s)";
         }
-      } catch (_) {
-        inlineSyncStatus.textContent = "⚠️ Mất kết nối Cloud · Đang hiện dữ liệu cục bộ";
-      }
-    } else {
-      inlineSyncStatus.textContent = "💾 Đang lưu trên trình duyệt · Tự làm mới mỗi 5s";
+      } catch (_) {}
+    }
+
+    if (!cloudConnected) {
+      inlineSyncStatus.textContent = "💾 Chế độ cục bộ · Kết nối Vercel Storage để nhận từ máy khác";
     }
 
     inlineWishesCache = Array.from(map.values()).sort(
@@ -764,6 +785,11 @@
           "christmas_wishes_v1",
           JSON.stringify(local.filter((item) => item.id !== w.id))
         );
+        if (window.location.protocol.startsWith("http") && w.id) {
+          try {
+            await fetch(`/api/wishes?id=${encodeURIComponent(w.id)}`, { method: "DELETE" });
+          } catch (_) {}
+        }
         const fbUrl = ((CONFIG.wishBackend && CONFIG.wishBackend.firebaseDbUrl) || "").replace(/\/+$/, "");
         if (fbUrl && w.fbKey) {
           try {
@@ -856,12 +882,23 @@
       device: /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? "Mobile/Tablet" : "Desktop",
     };
 
-    // 1. Always save locally so admin.html works immediately on the same device
+    // 1. Always save locally so admin works immediately on the same device
     try {
       const existing = JSON.parse(localStorage.getItem("christmas_wishes_v1") || "[]");
       existing.unshift(record);
       localStorage.setItem("christmas_wishes_v1", JSON.stringify(existing));
     } catch (_) {}
+
+    // 2. Send to Vercel Serverless API (/api/wishes -> Upstash Redis / Vercel KV)
+    if (window.location.protocol.startsWith("http")) {
+      try {
+        await fetch("/api/wishes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(record),
+        });
+      } catch (_) {}
+    }
 
     const backend = CONFIG.wishBackend || {};
 
