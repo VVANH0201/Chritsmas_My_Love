@@ -137,6 +137,9 @@
   let wishRainActive = false;
   let wishRainTimer = 0;
   let fallingWords = [];
+  let fallingHearts = [];
+  let heartRainTimer = 0;
+  let coupleAlpha = 0;
 
   // Typewriter & runaway Khum state
   let typingActive = false;
@@ -336,6 +339,9 @@
     wishRainActive = false;
     wishRainTimer = 0;
     fallingWords = [];
+    fallingHearts = [];
+    heartRainTimer = 0;
+    coupleAlpha = 0;
     canvas.style.cursor = "default";
 
     buildWorld();
@@ -1022,6 +1028,23 @@
     });
   }
 
+  function spawnFallingHeart(startY = -22, customX = null) {
+    const colors = ["#fb7185", "#f472b6", "#fda4af", "#ffffff", "#ffe4e6"];
+    const margin = 36;
+    fallingHearts.push({
+      baseX: customX !== null ? customX : margin + Math.random() * Math.max(40, W - margin * 2),
+      y: startY,
+      vy: 40 + Math.random() * 42,
+      swayAmp: 10 + Math.random() * 16,
+      swaySpeed: 1.3 + Math.random() * 1.6,
+      phase: Math.random() * Math.PI * 2,
+      size: 9 + Math.random() * 11,
+      tilt: (Math.random() - 0.5) * 0.4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: 0,
+    });
+  }
+
   function launchGiantGiftToSky() {
     audio.playVictory();
     const fg = fallingGifts[0];
@@ -1034,10 +1057,16 @@
     }
     wishRainActive = true;
     wishRainTimer = 0;
+    heartRainTimer = 0;
+    coupleAlpha = 0;
     fallingWords = [];
-    // Seed a first lovely wave of falling words
+    fallingHearts = [];
+    // Seed a first lovely wave of falling words & pink/white hearts
     for (let i = 0; i < 6; i++) {
       spawnFallingWord(-20 - i * 48);
+    }
+    for (let i = 0; i < 12; i++) {
+      spawnFallingHeart(-15 - i * 32);
     }
     finaleKicker.textContent = "• ĐIỀU ƯỚC ĐÃ BAY LÊN TRỜI •";
     finaleTitle.textContent = "Ông già Noel đã nhận được ước nguyện của em! ✨";
@@ -1447,13 +1476,50 @@
       sleigh.x = -380;
     }
 
-    // Update falling wish words rain
+    // Update falling wish words rain, pink/white hearts, and couple fade-in
     if (wishRainActive) {
+      coupleAlpha = Math.min(1, coupleAlpha + dt * 0.75);
+
       wishRainTimer -= dt;
-      if (wishRainTimer <= 0 && fallingWords.length < 26) {
+      if (wishRainTimer <= 0 && fallingWords.length < 24) {
         spawnFallingWord(-24);
-        wishRainTimer = 0.36 + Math.random() * 0.28;
+        wishRainTimer = 0.38 + Math.random() * 0.28;
       }
+
+      heartRainTimer -= dt;
+      if (heartRainTimer <= 0 && fallingHearts.length < 34) {
+        spawnFallingHeart(-20);
+        heartRainTimer = 0.22 + Math.random() * 0.22;
+      }
+
+      for (let i = fallingHearts.length - 1; i >= 0; i--) {
+        const fh = fallingHearts[i];
+        fh.y += fh.vy * dt;
+        fh.alpha = Math.min(0.95, fh.alpha + dt * 2.4);
+        if (fh.y > groundY + 10) {
+          fh.alpha -= dt * 3.5;
+        }
+        if (fh.y > H + 30 || fh.alpha <= 0) {
+          fallingHearts.splice(i, 1);
+        }
+      }
+
+      // Gentle rising mini pink/white hearts above the couple
+      if (coupleAlpha > 0.6 && Math.random() < 0.08) {
+        particles.push({
+          x: W * 0.5 + (Math.random() - 0.5) * 36,
+          y: groundY - 78,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -36 - Math.random() * 24,
+          r: 4 + Math.random() * 3,
+          color: Math.random() > 0.45 ? "#fb7185" : "#ffffff",
+          life: 1.1 + Math.random() * 0.6,
+          maxLife: 1.7,
+          screenSpace: true,
+          isHeart: true,
+        });
+      }
+
       for (let i = fallingWords.length - 1; i >= 0; i--) {
         const fw = fallingWords[i];
         fw.y += fw.vy * dt;
@@ -1599,9 +1665,23 @@
     // Ground road (drawn full-width with scrolling dashed markings)
     drawGround();
 
-    // Finale screen-space entities: Sleigh + Giant Special Gift Box + Falling Words Rain
+    // Finale screen-space entities: Sleigh + Hearts + Falling Words + Couple + Giant Gift
     if (gameState === "finale") {
       drawSleighAndReindeer(sleigh.x, sleigh.y);
+
+      // Pink & white falling hearts
+      for (const fh of fallingHearts) {
+        const hx = fh.baseX + Math.sin(time * fh.swaySpeed + fh.phase) * fh.swayAmp;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, fh.alpha));
+        ctx.translate(hx, fh.y);
+        ctx.rotate(fh.tilt);
+        ctx.shadowColor = fh.color === "#ffffff" ? "rgba(255,255,255,0.8)" : "rgba(251,113,133,0.85)";
+        ctx.shadowBlur = 10;
+        drawHeart(0, 0, fh.size, fh.color);
+        ctx.restore();
+      }
+
       if (fallingWords.length) {
         ctx.save();
         ctx.textAlign = "center";
@@ -1624,6 +1704,11 @@
         }
         ctx.restore();
       }
+      // Cute Boy & Girl couple standing side-by-side with glowing heart
+      if (wishRainActive && coupleAlpha > 0.01) {
+        drawCoupleWithHeart(W * 0.5, groundY, coupleAlpha);
+      }
+
       for (const fg of fallingGifts) {
         if (fg.goneToSky) continue;
         const isHovered = hoveredGift === fg && !fg.flyingToSky;
@@ -2310,11 +2395,166 @@
     ctx.restore();
   }
 
+  function drawHeart(cx, cy, size, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const s = size * 0.5;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.85);
+    ctx.bezierCurveTo(-s * 1.4, s * 0.1, -s * 1.35, -s * 1.05, 0, -s * 0.35);
+    ctx.bezierCurveTo(s * 1.35, -s * 1.05, s * 1.4, s * 0.1, 0, s * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCoupleWithHeart(cx, baseY, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, baseY);
+
+    // Soft warm romantic glow behind the couple
+    const aura = ctx.createRadialGradient(0, -44, 8, 0, -44, 78);
+    aura.addColorStop(0, "rgba(251, 113, 133, 0.28)");
+    aura.addColorStop(0.6, "rgba(255, 255, 255, 0.1)");
+    aura.addColorStop(1, "rgba(251, 113, 133, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, -44, 78, 0, Math.PI * 2);
+    ctx.fill();
+
+    const sway = Math.sin(time * 2.2) * 1.2;
+
+    // ===== BOY (Left) =====
+    ctx.save();
+    ctx.translate(-22, 0);
+    // Shoes & Pants
+    ctx.fillStyle = "#3f2419";
+    ctx.fillRect(-10, -6, 8, 6);
+    ctx.fillRect(2, -6, 8, 6);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(-9, -20, 7, 15);
+    ctx.fillRect(2, -20, 7, 15);
+    // Cozy winter coat (deep pine green)
+    ctx.fillStyle = "#166534";
+    ctx.fillRect(-13, -44 + sway * 0.4, 26, 25);
+    // Coat buttons
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(-1, -38, 2.5, 2.5);
+    ctx.fillRect(-1, -31, 2.5, 2.5);
+    // Red Christmas scarf
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(-12, -46 + sway * 0.4, 24, 5);
+    ctx.fillRect(-10, -42 + sway * 0.4, 5, 11);
+    // Arm reaching toward girl
+    ctx.fillStyle = "#15803d";
+    ctx.fillRect(11, -38, 11, 6);
+    // Head
+    ctx.fillStyle = "#fed7aa";
+    ctx.fillRect(-10, -64 + sway * 0.5, 20, 19);
+    // Hair
+    ctx.fillStyle = "#1e1b18";
+    ctx.fillRect(-11, -68 + sway * 0.5, 22, 7);
+    ctx.fillRect(-11, -63 + sway * 0.5, 4, 8);
+    ctx.fillRect(7, -63 + sway * 0.5, 4, 6);
+    // Eyes & blush
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(-5, -56 + sway * 0.5, 2.5, 3);
+    ctx.fillRect(3, -56 + sway * 0.5, 2.5, 3);
+    ctx.fillStyle = "#fb7185";
+    ctx.fillRect(-8, -53 + sway * 0.5, 3, 2);
+    ctx.fillRect(5, -53 + sway * 0.5, 3, 2);
+    // Smile
+    ctx.fillStyle = "#7c2d12";
+    ctx.fillRect(-2, -50 + sway * 0.5, 5, 1.5);
+    ctx.restore();
+
+    // ===== GIRL (Right) =====
+    ctx.save();
+    ctx.translate(22, 0);
+    // Boots & Legs
+    ctx.fillStyle = "#5c2d23";
+    ctx.fillRect(-9, -6, 7, 6);
+    ctx.fillRect(2, -6, 7, 6);
+    ctx.fillStyle = "#fed7aa";
+    ctx.fillRect(-8, -16, 5, 10);
+    ctx.fillRect(3, -16, 5, 10);
+    // Long flowing dark-brown hair (back layer)
+    ctx.fillStyle = "#3b2314";
+    ctx.fillRect(-13, -60 - sway * 0.4, 26, 28);
+    // Cozy winter red/pink dress coat with white fluffy hem
+    ctx.fillStyle = "#e11d48";
+    ctx.beginPath();
+    ctx.moveTo(-11, -43);
+    ctx.lineTo(11, -43);
+    ctx.lineTo(15, -16);
+    ctx.lineTo(-15, -16);
+    ctx.closePath();
+    ctx.fill();
+    // White fur trim on hem
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-15, -19, 30, 4);
+    // White knitted scarf
+    ctx.fillStyle = "#fff1f2";
+    ctx.fillRect(-11, -45, 22, 5);
+    ctx.fillRect(5, -41, 5, 10);
+    // Arm holding boy's hand
+    ctx.fillStyle = "#e11d48";
+    ctx.fillRect(-21, -38, 11, 6);
+    // Held hands in the middle
+    ctx.fillStyle = "#fed7aa";
+    ctx.fillRect(-24, -37, 6, 5);
+    // Head
+    ctx.fillStyle = "#fed7aa";
+    ctx.fillRect(-9, -62 - sway * 0.4, 18, 18);
+    // Hair bangs & cute side locks
+    ctx.fillStyle = "#3b2314";
+    ctx.fillRect(-11, -66 - sway * 0.4, 22, 7);
+    ctx.fillRect(-11, -60 - sway * 0.4, 4, 12);
+    ctx.fillRect(7, -60 - sway * 0.4, 4, 12);
+    // Cute Christmas red hair bow
+    ctx.fillStyle = "#fb7185";
+    ctx.fillRect(4, -68 - sway * 0.4, 7, 4);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(7, -67 - sway * 0.4, 2, 2);
+    // Eyes & rosy cheeks
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(-5, -55 - sway * 0.4, 2.5, 3);
+    ctx.fillRect(3, -55 - sway * 0.4, 2.5, 3);
+    ctx.fillStyle = "#fb7185";
+    ctx.fillRect(-8, -52 - sway * 0.4, 3, 2);
+    ctx.fillRect(5, -52 - sway * 0.4, 3, 2);
+    // Sweet smile
+    ctx.fillStyle = "#9f1239";
+    ctx.fillRect(-2, -49 - sway * 0.4, 4.5, 1.5);
+    ctx.restore();
+
+    // ===== BIG PULSING HEART BETWEEN & ABOVE THEM =====
+    const heartPulse = 1 + Math.sin(time * 4.2) * 0.12;
+    const heartBob = Math.sin(time * 2.8) * 4;
+    ctx.save();
+    ctx.translate(0, -86 + heartBob);
+    ctx.scale(heartPulse, heartPulse);
+    ctx.shadowColor = "rgba(251, 113, 133, 0.9)";
+    ctx.shadowBlur = 16;
+    drawHeart(0, 0, 24, "#fb7185");
+    // Inner white shimmer heart
+    drawHeart(0, 1, 11, "#ffffff");
+    ctx.restore();
+
+    ctx.restore();
+  }
+
   function drawParticle(p) {
     const alpha = Math.max(0, p.life / p.maxLife);
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);
+    if (p.isHeart) {
+      drawHeart(p.x, p.y, p.r * 2, p.color);
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);
+    }
     ctx.globalAlpha = 1;
   }
 
