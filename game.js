@@ -1005,20 +1005,19 @@
         "Nhớ em",
         "Thích em",
       ];
-    const palette = ["#fde047", "#fda4af", "#fffbeb", "#fef08a", "#fb7185", "#bae6fd"];
     const text = list[Math.floor(Math.random() * list.length)];
-    const margin = Math.min(72, W * 0.14);
+    const margin = Math.min(76, W * 0.14);
     fallingWords.push({
       text,
       baseX: margin + Math.random() * Math.max(40, W - margin * 2),
       y: startY,
-      vy: 48 + Math.random() * 44,
+      vy: 48 + Math.random() * 42,
       swayAmp: 12 + Math.random() * 18,
       swaySpeed: 1.2 + Math.random() * 1.4,
       phase: Math.random() * Math.PI * 2,
-      size: 16 + Math.random() * 9,
-      tilt: (Math.random() - 0.5) * 0.24,
-      color: palette[Math.floor(Math.random() * palette.length)],
+      size: 22 + Math.random() * 11,
+      tilt: (Math.random() - 0.5) * 0.22,
+      color: "#ffffff",
       alpha: 0,
     });
   }
@@ -1459,6 +1458,23 @@
         const fw = fallingWords[i];
         fw.y += fw.vy * dt;
         fw.alpha = Math.min(1, fw.alpha + dt * 2.2);
+
+        // Trailing snow particles drifting behind each falling word
+        if (fw.y > 0 && fw.y < groundY && Math.random() < 0.36) {
+          const fx = fw.baseX + Math.sin(time * fw.swaySpeed + fw.phase) * fw.swayAmp;
+          particles.push({
+            x: fx + (Math.random() - 0.5) * (fw.size * 2.4),
+            y: fw.y - 8 - Math.random() * 10,
+            vx: (Math.random() - 0.5) * 26,
+            vy: -18 - Math.random() * 24,
+            r: 1.8 + Math.random() * 2.4,
+            color: Math.random() > 0.25 ? "#ffffff" : "#e0f2fe",
+            life: 0.65 + Math.random() * 0.45,
+            maxLife: 1.1,
+            screenSpace: true,
+          });
+        }
+
         if (fw.y > groundY + 12) {
           fw.alpha -= dt * 3.5;
         }
@@ -1596,13 +1612,13 @@
           ctx.globalAlpha = Math.max(0, Math.min(1, fw.alpha));
           ctx.translate(fx, fw.y);
           ctx.rotate(fw.tilt);
-          ctx.font = `700 ${Math.round(fw.size)}px 'Be Vietnam Pro', sans-serif`;
-          ctx.shadowColor = "rgba(251, 191, 36, 0.55)";
-          ctx.shadowBlur = 12;
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = "rgba(15, 23, 42, 0.65)";
+          ctx.font = `700 ${Math.round(fw.size)}px 'Dancing Script', cursive`;
+          ctx.shadowColor = "rgba(224, 242, 254, 0.9)";
+          ctx.shadowBlur = 14;
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
           ctx.strokeText(fw.text, 0, 0);
-          ctx.fillStyle = fw.color;
+          ctx.fillStyle = "#ffffff";
           ctx.fillText(fw.text, 0, 0);
           ctx.restore();
         }
