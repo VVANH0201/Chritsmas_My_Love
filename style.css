@@ -866,18 +866,32 @@ button, canvas {
   margin-bottom: 12px;
 }
 
-.typing-cursor {
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  background: var(--gold);
+.typing-pen {
+  display: inline-flex;
+  align-items: flex-end;
+  position: relative;
+  width: 22px;
+  height: 22px;
   margin-left: 2px;
   vertical-align: -2px;
-  animation: blink 0.8s step-end infinite;
+  pointer-events: none;
+  transform-origin: 2px 20px;
+  animation: penWriteMotion 0.34s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.7));
 }
 
-@keyframes blink {
-  50% { opacity: 0; }
+.typing-pen svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+@keyframes penWriteMotion {
+  0%   { transform: translate(0px, 0px) rotate(-6deg); }
+  25%  { transform: translate(2px, -3px) rotate(4deg); }
+  50%  { transform: translate(0px, 1px) rotate(-3deg); }
+  75%  { transform: translate(-1px, -2px) rotate(5deg); }
+  100% { transform: translate(0px, 0px) rotate(-6deg); }
 }
 
 .letter-signoff {

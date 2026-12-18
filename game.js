@@ -1160,13 +1160,21 @@
     let charIdx = 0;
     typingActive = true;
 
+    const penSvg =
+      '<span class="typing-pen" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M3 21L7.5 19.5L19.8 7.2C20.6 6.4 20.6 5.1 19.8 4.3L19.7 4.2C18.9 3.4 17.6 3.4 16.8 4.2L4.5 16.5L3 21Z" fill="#dc2626" stroke="#fde047" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M14.5 6.5L17.5 9.5" stroke="#fde047" stroke-width="1.5"/>' +
+      '<path d="M3 21L6.2 19.9L4.1 17.8L3 21Z" fill="#fde047"/>' +
+      '</svg>' +
+      "</span>";
+
     function typeNext() {
       if (!typingActive) return;
       charIdx++;
       const current = fullText.slice(0, charIdx);
       letterBody.innerHTML =
-        escapeHtml(current).replace(/\n/g, "<br/>") +
-        '<span class="typing-cursor"></span>';
+        escapeHtml(current).replace(/\n/g, "<br/>") + penSvg;
 
       if (charIdx < fullText.length) {
         const ch = fullText[charIdx - 1];
