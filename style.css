@@ -917,6 +917,23 @@ button, canvas {
   margin-top: 2px;
 }
 
+.gift-card-frame {
+  width: min(92vw, 480px);
+}
+
+.gift-card-inner {
+  min-height: 260px;
+}
+
+.gift-card-body {
+  min-height: 92px;
+  font-size: 16px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .letter-actions {
   position: relative;
   z-index: 3;

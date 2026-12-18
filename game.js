@@ -24,6 +24,13 @@
   const toastHeading = document.getElementById("toast-heading");
   const toastBody = document.getElementById("toast-body");
 
+  const giftCardOverlay = document.getElementById("gift-card-overlay");
+  const giftCardBadge = document.getElementById("gift-card-badge");
+  const giftCardTitle = document.getElementById("gift-card-title");
+  const giftCardBody = document.getElementById("gift-card-body");
+  const giftCardActions = document.getElementById("gift-card-actions");
+  const btnGiftContinue = document.getElementById("btn-gift-continue");
+
   const victoryOverlay = document.getElementById("victory-overlay");
   const btnOpenEnvelope = document.getElementById("btn-open-envelope");
 
@@ -144,6 +151,10 @@
   // Typewriter & runaway Khum state
   let typingActive = false;
   let typingTimeout = null;
+  let giftCardTypingActive = false;
+  let giftCardTypingTimeout = null;
+  let giftCardCurrentText = "";
+  let giftCardIsFinal = false;
   let khumDodgeCount = 0;
 
   // ==================== INITIALIZATION ====================
@@ -310,9 +321,12 @@
     if (toastTimer) clearTimeout(toastTimer);
     if (victoryTimer) clearTimeout(victoryTimer);
     if (typingTimeout) clearTimeout(typingTimeout);
+    if (giftCardTypingTimeout) clearTimeout(giftCardTypingTimeout);
     typingActive = false;
+    giftCardTypingActive = false;
 
     giftToast.classList.add("hidden");
+    giftCardOverlay.classList.add("hidden");
     victoryOverlay.classList.add("hidden");
     letterOverlay.classList.add("hidden");
     resetLetterButtons();
@@ -1148,6 +1162,87 @@
     }, 4200);
   }
 
+  const WRITING_PEN_SVG =
+    '<span class="typing-pen" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M3 21L7.5 19.5L19.8 7.2C20.6 6.4 20.6 5.1 19.8 4.3L19.7 4.2C18.9 3.4 17.6 3.4 16.8 4.2L4.5 16.5L3 21Z" fill="#dc2626" stroke="#fde047" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '<path d="M14.5 6.5L17.5 9.5" stroke="#fde047" stroke-width="1.5"/>' +
+    '<path d="M3 21L6.2 19.9L4.1 17.8L3 21Z" fill="#fde047"/>' +
+    "</svg>" +
+    "</span>";
+
+  function openGiftCardModal(gift, collectedCount, totalCount) {
+    gameState = "gift_card";
+    keys.left = false;
+    keys.right = false;
+    btnLeft.classList.remove("active");
+    btnRight.classList.remove("active");
+
+    giftCardIsFinal = collectedCount >= totalCount;
+    giftCardBadge.textContent = `🎄 MÓN QUÀ SỐ ${collectedCount} / ${totalCount} · MERRY CHRISTMAS 🎄`;
+    giftCardTitle.textContent = `${gift.icon} ${gift.title}`;
+    btnGiftContinue.textContent = giftCardIsFinal
+      ? "💌 Mở phong thư bí mật"
+      : "✨ Tiếp tục hành trình";
+
+    giftCardCurrentText = gift.message || "";
+    giftCardBody.innerHTML = "";
+    giftCardActions.classList.add("hidden");
+    giftCardOverlay.classList.remove("hidden");
+
+    let charIdx = 0;
+    giftCardTypingActive = true;
+    if (giftCardTypingTimeout) clearTimeout(giftCardTypingTimeout);
+
+    function typeGiftChar() {
+      if (!giftCardTypingActive) return;
+      charIdx++;
+      const current = giftCardCurrentText.slice(0, charIdx);
+      giftCardBody.innerHTML =
+        "<span>" +
+        escapeHtml(current).replace(/\n/g, "<br/>") +
+        WRITING_PEN_SVG +
+        "</span>";
+
+      if (charIdx < giftCardCurrentText.length) {
+        const ch = giftCardCurrentText[charIdx - 1];
+        const delay = ch === "\n" ? 200 : ch === "," || ch === "." ? 95 : 26;
+        giftCardTypingTimeout = setTimeout(typeGiftChar, delay);
+      } else {
+        finishGiftCardImmediately();
+      }
+    }
+
+    giftCardTypingTimeout = setTimeout(typeGiftChar, 220);
+  }
+
+  function finishGiftCardImmediately() {
+    if (giftCardTypingTimeout) clearTimeout(giftCardTypingTimeout);
+    giftCardTypingActive = false;
+    giftCardBody.innerHTML =
+      "<span>" + escapeHtml(giftCardCurrentText).replace(/\n/g, "<br/>") + "</span>";
+    giftCardActions.classList.remove("hidden");
+  }
+
+  giftCardOverlay.addEventListener("click", (e) => {
+    if (e.target === btnGiftContinue) return;
+    if (giftCardTypingActive) {
+      finishGiftCardImmediately();
+    }
+  });
+
+  btnGiftContinue.addEventListener("click", () => {
+    audio.playPop();
+    giftCardOverlay.classList.add("hidden");
+    if (giftCardIsFinal) {
+      gameState = "victory";
+      audio.playVictory();
+      victoryOverlay.classList.remove("hidden");
+    } else {
+      gameState = "playing";
+    }
+  });
+
   function openLetterModal() {
     gameState = "letter";
     resetLetterButtons();
@@ -1160,21 +1255,12 @@
     let charIdx = 0;
     typingActive = true;
 
-    const penSvg =
-      '<span class="typing-pen" aria-hidden="true">' +
-      '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-      '<path d="M3 21L7.5 19.5L19.8 7.2C20.6 6.4 20.6 5.1 19.8 4.3L19.7 4.2C18.9 3.4 17.6 3.4 16.8 4.2L4.5 16.5L3 21Z" fill="#dc2626" stroke="#fde047" stroke-width="1.4" stroke-linejoin="round"/>' +
-      '<path d="M14.5 6.5L17.5 9.5" stroke="#fde047" stroke-width="1.5"/>' +
-      '<path d="M3 21L6.2 19.9L4.1 17.8L3 21Z" fill="#fde047"/>' +
-      '</svg>' +
-      "</span>";
-
     function typeNext() {
       if (!typingActive) return;
       charIdx++;
       const current = fullText.slice(0, charIdx);
       letterBody.innerHTML =
-        escapeHtml(current).replace(/\n/g, "<br/>") + penSvg;
+        escapeHtml(current).replace(/\n/g, "<br/>") + WRITING_PEN_SVG;
 
       if (charIdx < fullText.length) {
         const ch = fullText[charIdx - 1];
@@ -1410,7 +1496,7 @@
     gift.collected = true;
     audio.playCollect();
     spawnSparkleBurst(gift.x, gift.baseY + 14, gift.boxColor, 22, false);
-    showGiftToast(gift);
+    giftToast.classList.add("hidden");
 
     const slot = slotEls[gift.index];
     if (slot) {
@@ -1424,15 +1510,9 @@
       hudProgressText.textContent = `Đã mở ${collectedCount}/${worldGifts.length} món quà · Tiếp tục nhé!`;
     } else {
       hudProgressText.textContent = "Chúc mừng em đã về đích! Nhấn mở thiệp thư nhé!";
-      gameState = "victory";
-      keys.left = false;
-      keys.right = false;
-      victoryTimer = setTimeout(() => {
-        audio.playVictory();
-        giftToast.classList.add("hidden");
-        victoryOverlay.classList.remove("hidden");
-      }, 950);
     }
+
+    openGiftCardModal(gift, collectedCount, worldGifts.length);
   }
 
   function updateFinale(dt) {
