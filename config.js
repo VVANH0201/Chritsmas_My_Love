@@ -160,7 +160,8 @@ window.CHRISTMAS_CONFIG = {
   // Nội dung thiệp Giáng Sinh (hiện từng chữ kiểu máy đánh chữ)
   letterParagraphs: [
     "Gửi tới người anh thương,",
-    "Vậy là sắp hết năm rồi nhỉ. Năm vừa qua được gặp em và cho đến thời điểm hiện tại em vẫn ở đây bên cạnh anh, đó là điều hạnh phúc nhất. Cảm ơn em đã xuất hiện bên anh và làm những ngày bình thường trở nên đáng nhớ hơn.\nMong chúng ta sẽ luôn là một phần bình yên trong cuộc sống của nhau, không cần hoàn hảo, chỉ cần luôn chân thành và cùng nhau cố gắng.",
+    "Vậy là sắp hết năm rồi nhỉ. Năm vừa qua được gặp em và cho đến thời điểm hiện tại em vẫn ở đây bên cạnh anh, đó là điều hạnh phúc nhất. Cảm ơn em đã xuất hiện bên anh và làm những ngày bình thường trở nên đáng nhớ hơn.",
+    "Mong chúng ta sẽ luôn là một phần bình yên trong cuộc sống của nhau, không cần hoàn hảo, chỉ cần luôn chân thành và cùng nhau cố gắng.",
     "Chúc yêu dấu của anh giáng sinh này luôn vui vẻ, xinh đẹp, và đặc biệt là giáng sinh năm nay Ở BÊN ANH NHA. YÊU DẤU",
   ],
 

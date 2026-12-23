@@ -855,11 +855,14 @@ button, canvas {
   position: relative;
   z-index: 2;
   font-size: 14.5px;
-  line-height: 1.75;
+  line-height: 1.85;
   color: #f1e4e8;
   flex: 1 1 auto;
   white-space: pre-wrap;
   min-height: 180px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .letter-body p {
