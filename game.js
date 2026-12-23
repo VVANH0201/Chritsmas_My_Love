@@ -116,6 +116,10 @@
     jumpsLeft: 2,
     coyoteTimer: 0,
     walkCycle: 0,
+    scaleX: 1,
+    scaleY: 1,
+    stepTimer: 0,
+    airSpin: 0,
   };
 
   // World scenery & entities (built relative to groundY)
@@ -314,6 +318,10 @@
     player.onGround = true;
     player.jumpsLeft = 2;
     player.coyoteTimer = 0;
+    player.scaleX = 1;
+    player.scaleY = 1;
+    player.stepTimer = 0;
+    player.airSpin = 0;
     camera.x = 0;
   }
 
@@ -370,13 +378,20 @@
       player.onGround = false;
       player.coyoteTimer = 0;
       player.jumpsLeft = 1;
+      player.scaleX = 0.82;
+      player.scaleY = 1.22;
+      player.airSpin = 0;
       audio.playJump();
-      spawnSnowPuff(player.x + player.w / 2, player.y + player.h, 6);
+      spawnSnowPuff(player.x + player.w / 2, player.y + player.h, 8);
     } else if (player.jumpsLeft > 0) {
       player.vy = -560;
       player.jumpsLeft = 0;
+      player.scaleX = 0.85;
+      player.scaleY = 1.18;
+      player.airSpin = Math.PI * 2;
       audio.playJump();
-      spawnSnowPuff(player.x + player.w / 2, player.y + player.h, 8);
+      spawnSnowPuff(player.x + player.w / 2, player.y + player.h, 10);
+      spawnSparkleBurst(player.x + player.w / 2, player.y + player.h, "#fde047", 8, false);
     }
   }
 
@@ -1403,10 +1418,28 @@
       player.vx = Math.max(targetVx, player.vx - accel * dt);
     }
 
+    const wasOnGround = player.onGround;
+    const prevVy = player.vy;
+
+    // Smoothly spring squash & stretch back to normal (1, 1)
+    player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 13);
+    player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 13);
+
+    // Decay double-jump celebratory flip
+    if (player.airSpin > 0) {
+      player.airSpin = Math.max(0, player.airSpin - dt * 14);
+    }
+
     if (Math.abs(player.vx) > 20 && player.onGround) {
-      player.walkCycle += dt * 11;
+      player.walkCycle += dt * 13.5;
+      player.stepTimer -= dt;
+      if (player.stepTimer <= 0) {
+        spawnSnowPuff(player.x + player.w / 2 - player.facing * 6, player.y + player.h, 2);
+        player.stepTimer = 0.19;
+      }
     } else if (player.onGround) {
       player.walkCycle = 0;
+      player.stepTimer = 0;
     }
 
     const prevBottom = player.y + player.h;
@@ -1466,6 +1499,13 @@
     }
 
     if (landed) {
+      if (!wasOnGround && prevVy > 140) {
+        // Juicy landing squash + snow puff
+        player.scaleX = 1.22;
+        player.scaleY = 0.8;
+        player.airSpin = 0;
+        spawnSnowPuff(player.x + player.w / 2, player.y + player.h, 7);
+      }
       player.onGround = true;
       player.jumpsLeft = 2;
       player.coyoteTimer = 0.12;
@@ -2283,53 +2323,127 @@
   function drawSanta(p) {
     ctx.save();
     const cx = p.x + p.w / 2;
-    const cy = p.y;
-    ctx.translate(cx, cy);
-    if (p.facing < 0) ctx.scale(-1, 1);
+    const footY = p.y + p.h;
+    const isMoving = Math.abs(p.vx) > 20;
+    const runBob = p.onGround && isMoving ? -Math.abs(Math.sin(p.walkCycle)) * 4.5 : 0;
+    const idleBob = p.onGround && !isMoving ? Math.sin(time * 3.4) * 1.4 : 0;
+    const lean = p.onGround
+      ? (p.vx / 290) * 0.1
+      : Math.max(-0.14, Math.min(0.14, (p.vx / 290) * 0.12));
 
-    const stride = p.onGround ? Math.sin(p.walkCycle) * 5 : 0;
+    // Anchor at Santa's feet so squash & stretch feels grounded!
+    ctx.translate(cx, footY + runBob + idleBob);
+    if (p.airSpin > 0) {
+      ctx.translate(0, -p.h / 2);
+      ctx.rotate((Math.PI * 2 - p.airSpin) * p.facing);
+      ctx.translate(0, p.h / 2);
+    }
+    ctx.rotate(lean);
+    ctx.scale(p.facing * p.scaleX, p.scaleY);
+    // Shift origin back to top-center of Santa's 54px sprite
+    ctx.translate(0, -p.h);
 
-    // Legs (red trousers) & Boots (distinct contrast against dark night sky!)
+    const stride = p.onGround && isMoving ? Math.sin(p.walkCycle) * 7 : 0;
+    const backLift = p.onGround && isMoving ? Math.max(0, -Math.cos(p.walkCycle)) * 4 : 0;
+    const frontLift = p.onGround && isMoving ? Math.max(0, Math.cos(p.walkCycle)) * 4 : 0;
+    const armSwing = p.onGround && isMoving ? Math.sin(p.walkCycle) * 6 : 0;
+    const isRising = !p.onGround && p.vy < -40;
+    const isFalling = !p.onGround && p.vy >= -40;
+    const hatFlop = p.onGround
+      ? (isMoving ? Math.sin(p.walkCycle * 2) * 2.2 : Math.sin(time * 3.4) * 1)
+      : Math.max(-7, Math.min(7, p.vy * 0.015));
+
+    // Subtle ground shadow when on/near ground
+    if (p.onGround) {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(0, 54 - runBob - idleBob, 15, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Little cozy gift sack bobbing on Santa's back
+    const sackBob = isMoving ? Math.sin(p.walkCycle * 2) * 1.8 : 0;
+    ctx.fillStyle = "#92400e";
+    ctx.beginPath();
+    ctx.roundRect(-20, 21 + sackBob, 11, 16, 4);
+    ctx.fill();
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(-17, 20 + sackBob, 5, 2.5);
+
+    // Back arm (behind body)
+    ctx.save();
+    ctx.translate(-9, 25);
+    if (isRising) {
+      ctx.rotate(0.55);
+    } else if (isFalling) {
+      ctx.rotate(-0.65);
+    } else {
+      ctx.rotate(-armSwing * 0.08);
+    }
+    ctx.fillStyle = "#991b1b";
+    ctx.fillRect(-3, 0, 6, 12);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(-3.5, 10, 7, 3.5);
+    ctx.restore();
+
+    // Legs (red trousers) & Boots
     if (p.onGround) {
       // Back leg
       ctx.fillStyle = "#b91c1c";
-      ctx.fillRect(-10 + stride, 43, 8, 5);
+      ctx.fillRect(-10 + stride, 43 - backLift, 8, 5);
       ctx.fillStyle = "#3f2419";
-      ctx.fillRect(-11 + stride, 48, 10, 6);
+      ctx.fillRect(-11 + stride, 48 - backLift, 10, 6);
       ctx.fillStyle = "#e2e8f0";
-      ctx.fillRect(-11 + stride, 53, 10, 1.5);
+      ctx.fillRect(-11 + stride, 53 - backLift, 10, 1.5);
 
       // Front leg
       ctx.fillStyle = "#dc2626";
-      ctx.fillRect(2 - stride, 43, 8, 5);
+      ctx.fillRect(2 - stride, 43 - frontLift, 8, 5);
       ctx.fillStyle = "#4c2c1f";
-      ctx.fillRect(2 - stride, 48, 10, 6);
+      ctx.fillRect(2 - stride, 48 - frontLift, 10, 6);
       ctx.fillStyle = "#e2e8f0";
-      ctx.fillRect(2 - stride, 53, 10, 1.5);
-    } else {
-      // Cute mid-air jumping pose: back leg trailing, front knee lifted
+      ctx.fillRect(2 - stride, 53 - frontLift, 10, 1.5);
+    } else if (isRising) {
+      // Dynamic upward leap: back leg extended down, front knee tucked high
       ctx.fillStyle = "#b91c1c";
-      ctx.fillRect(-12, 43, 8, 5);
+      ctx.fillRect(-13, 44, 8, 6);
       ctx.fillStyle = "#3f2419";
-      ctx.fillRect(-14, 47, 10, 6);
+      ctx.fillRect(-15, 49, 10, 6);
       ctx.fillStyle = "#f1f5f9";
-      ctx.fillRect(-14, 52, 10, 1.5);
+      ctx.fillRect(-15, 54, 10, 1.5);
 
       ctx.fillStyle = "#dc2626";
-      ctx.fillRect(4, 42, 8, 5);
+      ctx.fillRect(5, 39, 8, 5);
       ctx.fillStyle = "#4c2c1f";
-      ctx.fillRect(5, 46, 10, 6);
+      ctx.fillRect(6, 43, 10, 6);
       ctx.fillStyle = "#f1f5f9";
-      ctx.fillRect(5, 51, 10, 1.5);
+      ctx.fillRect(6, 48, 10, 1.5);
+    } else {
+      // Cute falling pose: legs kicking gently apart preparing to land
+      const kick = Math.sin(time * 14) * 2;
+      ctx.fillStyle = "#b91c1c";
+      ctx.fillRect(-13 + kick, 43, 8, 5);
+      ctx.fillStyle = "#3f2419";
+      ctx.fillRect(-15 + kick, 47, 10, 6);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(-15 + kick, 52, 10, 1.5);
+
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(4 - kick, 43, 8, 5);
+      ctx.fillStyle = "#4c2c1f";
+      ctx.fillRect(5 - kick, 47, 10, 6);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(5 - kick, 52, 10, 1.5);
     }
 
     // Red coat body
     ctx.fillStyle = "#dc2626";
-    ctx.fillRect(-13, 22, 26, 23);
+    ctx.fillRect(-13, 22, 26, 22);
 
-    // White coat bottom trim
+    // White coat bottom trim (flutters slightly in mid-air)
     ctx.fillStyle = "#f8fafc";
-    ctx.fillRect(-14, 40, 28, 5);
+    const hemY = isFalling ? 39 : 40;
+    ctx.fillRect(-14, hemY, 28, 5);
 
     // Black belt + gold buckle
     ctx.fillStyle = "#1e293b";
@@ -2337,36 +2451,53 @@
     ctx.fillStyle = "#facc15";
     ctx.fillRect(-3, 33, 7, 5);
 
-    // Arm (swinging)
+    // Front arm (punches up happily on jump, waves on fall, swings on run)
+    ctx.save();
+    ctx.translate(8, 25);
+    if (isRising) {
+      ctx.rotate(-2.15);
+    } else if (isFalling) {
+      ctx.rotate(-0.85 + Math.sin(time * 16) * 0.18);
+    } else {
+      ctx.rotate(armSwing * 0.085);
+    }
     ctx.fillStyle = "#b91c1c";
-    ctx.fillRect(4 - stride * 0.6, 24, 7, 13);
+    ctx.fillRect(-3, 0, 7, 12);
     ctx.fillStyle = "#f8fafc";
-    ctx.fillRect(4 - stride * 0.6, 35, 7, 3);
+    ctx.fillRect(-3.5, 10, 8, 3.5);
+    ctx.restore();
 
     // Head / Face
     ctx.fillStyle = "#fed7aa";
     ctx.fillRect(-10, 10, 20, 13);
 
-    // Cute eye & rosy cheek
+    // Cute eye (blinks occasionally when idle!) & rosy cheek
+    const isBlinking = p.onGround && !isMoving && Math.sin(time * 2.3) > 0.96;
     ctx.fillStyle = "#0f172a";
-    ctx.fillRect(3, 14, 3, 3);
+    if (isBlinking) {
+      ctx.fillRect(3, 15.5, 3.5, 1.2);
+    } else {
+      ctx.fillRect(3, 14, 3, 3);
+    }
     ctx.fillStyle = "#fb7185";
-    ctx.fillRect(6, 17, 3, 2);
+    ctx.fillRect(6, 17, 3.5, 2.2);
 
     // Fluffy white beard
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(-10, 19, 21, 9);
     ctx.fillRect(-6, 27, 14, 4);
 
-    // Santa Hat
+    // Santa Hat with bouncy flopping tail & pom-pom
     ctx.fillStyle = "#dc2626";
     ctx.fillRect(-11, 1, 22, 8);
-    ctx.fillRect(-15, 4, 6, 7);
+    ctx.fillRect(-15, 4 - hatFlop * 0.5, 6, 7);
     // White hat trim
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(-12, 8, 24, 4);
-    // Hat pom-pom
-    ctx.fillRect(-18, 9, 5, 5);
+    // Bouncy hat pom-pom
+    ctx.beginPath();
+    ctx.arc(-16.5, 11.5 - hatFlop, 3.4, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
